@@ -8,11 +8,11 @@ from typing import Any, Callable, Iterable, List, Optional, Tuple
 from urllib.parse import urlsplit, urlunsplit
 
 try:
-    from .browser_verification import verification_kind
+    from .browser_verification import verification_kind, wait_for_user_verification
     from .sanitization import sanitize_error_text
     from .source_adapter import AcquisitionError, PlaywrightAdapter
 except ImportError:
-    from browser_verification import verification_kind
+    from browser_verification import verification_kind, wait_for_user_verification
     from sanitization import sanitize_error_text
     from source_adapter import AcquisitionError, PlaywrightAdapter
 
@@ -127,13 +127,25 @@ def collect_from_page(page: Any, request: CollectionRequest) -> CollectionResult
     no_growth = 0
     scrolls = 0
     items: List[CollectedItem] = []
+    seen_urls = set()
 
     while True:
         _raise_for_verification(page)
-        hrefs = page.locator('a[href*="/video/"], a[href*="/note/"]').evaluate_all(
+        hrefs = page.locator('li a[href*="/video/"], li a[href*="/note/"]').evaluate_all(
             "elements => elements.map(element => element.href)"
         )
-        items = extract_detail_items(hrefs)
+        for discovered in extract_detail_items(hrefs):
+            if discovered.canonical_url in seen_urls:
+                continue
+            seen_urls.add(discovered.canonical_url)
+            items.append(
+                CollectedItem(
+                    position=len(items) + 1,
+                    canonical_url=discovered.canonical_url,
+                    source_id=discovered.source_id,
+                    source_type=discovered.source_type,
+                )
+            )
         if len(items) >= request.limit:
             return CollectionResult(
                 items=items[: request.limit],
@@ -227,6 +239,8 @@ class DouyinListCollector:
                         timeout=self.timeout_seconds * 1000,
                     )
                     page.wait_for_timeout(min(3000, self.timeout_seconds * 1000))
+                    if not self.headless and verification_kind(page) is not None:
+                        wait_for_user_verification(page, timeout_seconds=self.timeout_seconds)
                     return collect_from_page(page, request)
                 finally:
                     if context is not None:

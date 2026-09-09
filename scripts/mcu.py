@@ -18,11 +18,18 @@ from typing import Any, Dict, List, Optional, Sequence
 
 try:
     from .asr_router import TranscriptionError, TranscriptResult, TranscriptSegment, get_transcript
+    from .batch_orchestrator import initialize_batch, load_batch_manifest, run_batch
     from .cleanup import clean_cache, ensure_managed_root, finish_job, register_job
     from .config_loader import load_config
     from .console import configure_utf8_stdio
+    from .douyin_list_collector import (
+        CollectionError,
+        CollectionRequest,
+        CollectionResult,
+        DouyinListCollector,
+    )
     from .evidence_selector import build_evidence_plan
-    from .package_tool import finalize_package, write_summary_html
+    from .package_tool import atomic_write_json, finalize_package, write_summary_html
     from .sanitization import sanitize_error_text
     from .source_adapter import (
         AcquiredSource,
@@ -35,11 +42,18 @@ try:
     )
 except ImportError:
     from asr_router import TranscriptionError, TranscriptResult, TranscriptSegment, get_transcript
+    from batch_orchestrator import initialize_batch, load_batch_manifest, run_batch
     from cleanup import clean_cache, ensure_managed_root, finish_job, register_job
     from config_loader import load_config
     from console import configure_utf8_stdio
+    from douyin_list_collector import (
+        CollectionError,
+        CollectionRequest,
+        CollectionResult,
+        DouyinListCollector,
+    )
     from evidence_selector import build_evidence_plan
-    from package_tool import finalize_package, write_summary_html
+    from package_tool import atomic_write_json, finalize_package, write_summary_html
     from sanitization import sanitize_error_text
     from source_adapter import (
         AcquiredSource,
@@ -137,6 +151,17 @@ def resolve_analyze_options(args: argparse.Namespace, config: Dict[str, Any]) ->
         storyboard_interval=storyboard_interval,
         max_frames=max_frames,
     )
+
+
+def apply_analyze_overrides(config: Dict[str, Any], args: argparse.Namespace) -> None:
+    """Apply security- and budget-relevant CLI overrides before analysis starts."""
+    if bool(getattr(args, "background_only", False)):
+        config["acquisition"]["browser_headless"] = True
+    max_visual_calls = getattr(args, "max_visual_calls", None)
+    if max_visual_calls is not None:
+        if int(max_visual_calls) <= 0:
+            raise ValueError("--max-visual-calls 必须大于 0")
+        config["vision"]["max_visual_calls"] = int(max_visual_calls)
 
 
 def now_iso() -> str:
@@ -1710,6 +1735,7 @@ def analyze_nonvideo_job(
 
 def analyze(args: argparse.Namespace) -> int:
     config, config_path = load_config(args.config)
+    apply_analyze_overrides(config, args)
     options = resolve_analyze_options(args, config)
     if args.output_root:
         config["paths"]["output_root"] = str(Path(args.output_root).expanduser().resolve())
@@ -1719,6 +1745,258 @@ def analyze(args: argparse.Namespace) -> int:
     except BaseException:
         finalize_job(config, job, success=False)
         raise
+
+
+def _resolved_collection_limit(args: argparse.Namespace, config: Dict[str, Any]) -> int:
+    collection = config["collection"]
+    limit = int(args.limit if args.limit is not None else collection["default_limit"])
+    max_limit = int(collection["max_limit"])
+    if not 1 <= limit <= max_limit:
+        raise ValueError(f"--limit 必须在 1 到 {max_limit} 之间")
+    return limit
+
+
+def collect_douyin_list(args: argparse.Namespace, config: Dict[str, Any]) -> CollectionResult:
+    if args.platform != "douyin":
+        raise ValueError(f"暂不支持列表平台：{args.platform}")
+    collection = config["collection"]
+    limit = _resolved_collection_limit(args, config)
+    request = CollectionRequest(
+        list_type=args.list_type,
+        limit=limit,
+        max_scrolls=int(collection["max_scrolls"]),
+        no_growth_rounds=int(collection["no_growth_rounds"]),
+        scroll_wait_ms=int(collection["scroll_wait_ms"]),
+    )
+    profile_value = str(config["acquisition"].get("browser_profile_dir") or "").strip()
+    collector = DouyinListCollector(
+        profile_dir=Path(profile_value) if profile_value else None,
+        headless=bool(getattr(args, "background_only", False))
+        or bool(config["acquisition"].get("browser_headless", False)),
+        timeout_seconds=int(collection["timeout_seconds"]),
+    )
+    result = collector.collect(request)
+    if bool(getattr(args, "require_count", False)) and not result.is_complete:
+        raise CollectionError(
+            "LIST_INCOMPLETE",
+            f"列表仅取得 {len(result.items)} 条，未达到请求的 {limit} 条",
+        )
+    return result
+
+
+def collection_manifest(result: CollectionResult, requested_limit: int) -> Dict[str, Any]:
+    return {
+        "schema_version": "1.0",
+        "package_type": "douyin-list-collection",
+        "platform": "douyin",
+        "list_type": result.list_type,
+        "order_basis": result.order_basis,
+        "requested_limit": requested_limit,
+        "item_count": len(result.items),
+        "collection_complete": result.is_complete,
+        "stop_reason": result.stop_reason,
+        "created_at": now_iso(),
+        "items": [
+            {
+                "position": item.position,
+                "canonical_url": item.canonical_url,
+                "source_id": item.source_id,
+                "source_type": item.source_type,
+            }
+            for item in result.items
+        ],
+    }
+
+
+def _collection_error_response(exc: BaseException) -> Dict[str, Any]:
+    return {
+        "ok": False,
+        "error": getattr(exc, "error_type", "INVALID_COLLECTION_REQUEST"),
+        "message": sanitize_error_text(exc),
+    }
+
+
+def collect_list(args: argparse.Namespace) -> int:
+    try:
+        config, _ = load_config(args.config)
+        limit = _resolved_collection_limit(args, config)
+        result = collect_douyin_list(args, config)
+        output_value = str(args.output or "").strip()
+        if output_value:
+            output = Path(output_value).expanduser().resolve()
+        else:
+            stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+            output = Path(config["paths"]["output_root"]) / f"douyin-{args.list_type}-{stamp}.json"
+        if output.exists():
+            raise CollectionError("OUTPUT_EXISTS", f"输出文件已存在：{output}")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_json(output, collection_manifest(result, limit))
+        payload = {
+            "ok": True,
+            "platform": "douyin",
+            "list_type": result.list_type,
+            "requested_limit": limit,
+            "item_count": len(result.items),
+            "collection_complete": result.is_complete,
+            "stop_reason": result.stop_reason,
+            "output": str(output),
+        }
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+    except (CollectionError, ValueError, OSError) as exc:
+        print(json.dumps(_collection_error_response(exc), ensure_ascii=False, indent=2))
+        return 2
+
+
+def _parse_analysis_process(completed: subprocess.CompletedProcess[str]) -> Dict[str, Any]:
+    try:
+        payload = json.loads(completed.stdout)
+    except (TypeError, json.JSONDecodeError):
+        return {
+            "returncode": completed.returncode,
+            "status": "failed",
+            "error": "ANALYSIS_PROCESS_ERROR",
+            "message": sanitize_error_text(completed.stderr or completed.stdout or "单条分析未返回 JSON"),
+            "visual_calls_used": 0,
+        }
+    budget = payload.get("visual_call_budget") if isinstance(payload, dict) else {}
+    calls = budget.get("used", 0) if isinstance(budget, dict) else 0
+    return {
+        "returncode": completed.returncode,
+        "status": str(payload.get("status") or ("failed" if completed.returncode else "partial")),
+        "package_dir": payload.get("package_dir"),
+        "error": payload.get("error"),
+        "message": payload.get("message") or completed.stderr,
+        "visual_calls_used": calls,
+    }
+
+
+def _analysis_runner(
+    args: argparse.Namespace,
+    config_path: Optional[Path],
+    *,
+    per_item_visual_calls: int,
+) -> Any:
+    def run(item: Dict[str, Any], output_root: Path, max_visual_calls: int) -> Dict[str, Any]:
+        visual_calls = min(int(per_item_visual_calls), int(max_visual_calls))
+        command = [sys.executable, str(HERE / "mcu.py")]
+        if config_path is not None:
+            command.extend(["--config", str(config_path)])
+        command.extend(
+            [
+                "analyze",
+                str(item["canonical_url"]),
+                "--output-root",
+                str(output_root),
+                "--max-visual-calls",
+                str(visual_calls),
+                "--vision",
+                str(args.vision),
+            ]
+        )
+        focus = str(getattr(args, "focus", "") or "")
+        if focus:
+            command.extend(["--focus", focus])
+        for option, flag in (
+            (getattr(args, "asr", None), "--asr"),
+            (getattr(args, "asr_model", None), "--asr-model"),
+            (getattr(args, "language", None), "--language"),
+            (getattr(args, "storyboard_interval", None), "--storyboard-interval"),
+            (getattr(args, "max_frames", None), "--max-frames"),
+        ):
+            if option is not None:
+                command.extend([flag, str(option)])
+        if bool(getattr(args, "background_only", False)):
+            command.append("--background-only")
+        completed = subprocess.run(
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        return _parse_analysis_process(completed)
+
+    return run
+
+
+def analyze_list(args: argparse.Namespace) -> int:
+    try:
+        config, config_path = load_config(args.config)
+        if args.resume and args.dry_run:
+            raise ValueError("--dry-run 不能与 --resume 同时使用")
+        if args.resume:
+            batch_dir = Path(args.resume).expanduser().resolve()
+            saved_manifest = load_batch_manifest(batch_dir)
+            if not str(args.focus or "").strip():
+                args.focus = str(saved_manifest.get("focus") or "")
+        else:
+            limit = _resolved_collection_limit(args, config)
+            result = collect_douyin_list(args, config)
+            if args.dry_run:
+                payload = {
+                    "ok": True,
+                    "dry_run": True,
+                    "platform": "douyin",
+                    "list_type": result.list_type,
+                    "requested_limit": limit,
+                    "item_count": len(result.items),
+                    "collection_complete": result.is_complete,
+                    "stop_reason": result.stop_reason,
+                }
+                print(json.dumps(payload, ensure_ascii=False, indent=2))
+                return 0
+            if args.batch_dir:
+                batch_dir = Path(args.batch_dir).expanduser().resolve()
+            else:
+                output_root = Path(args.output_root or config["paths"]["output_root"]).expanduser().resolve()
+                stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+                batch_dir = output_root / f"douyin-{args.list_type}-{stamp}"
+            initialize_batch(batch_dir, result, requested_limit=limit, focus=args.focus)
+
+        batch_config = config["batch"]
+        max_calls = int(
+            args.max_total_visual_calls
+            if args.max_total_visual_calls is not None
+            else batch_config["max_total_visual_calls"]
+        )
+        if max_calls <= 0:
+            raise ValueError("--max-total-visual-calls 必须大于 0")
+        continue_on_error = (
+            bool(args.continue_on_error)
+            if args.continue_on_error is not None
+            else bool(batch_config["continue_on_error"])
+        )
+        manifest = run_batch(
+            batch_dir,
+            _analysis_runner(
+                args,
+                config_path,
+                per_item_visual_calls=int(config["vision"]["max_visual_calls"]),
+            ),
+            max_total_visual_calls=max_calls,
+            continue_on_error=continue_on_error,
+        )
+        failed = [
+            item
+            for item in manifest.get("items") or []
+            if isinstance(item, dict) and item.get("status") in {"failed", "needs_user_action", "queued"}
+        ]
+        payload = {
+            "ok": not failed,
+            "status": manifest.get("status"),
+            "batch_dir": str(batch_dir),
+            "item_count": len(manifest.get("items") or []),
+            "failed_count": len(failed),
+            "visual_calls_used": manifest.get("visual_calls_used", 0),
+        }
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0 if not failed else 3
+    except (CollectionError, ValueError, OSError, json.JSONDecodeError) as exc:
+        print(json.dumps(_collection_error_response(exc), ensure_ascii=False, indent=2))
+        return 2
 
 
 def analyze_job(
@@ -2190,6 +2468,38 @@ def build_parser() -> argparse.ArgumentParser:
     acquire_parser.add_argument("--work-dir")
     acquire_parser.set_defaults(func=acquire_only)
 
+    collect_list_parser = sub.add_parser("collect-list", help="从已授权的个人列表收集规范作品链接")
+    collect_list_parser.add_argument("--platform", choices=["douyin"], default="douyin")
+    collect_list_parser.add_argument("--list-type", choices=["likes", "favorites"], required=True)
+    collect_list_parser.add_argument("--limit", type=int)
+    collect_list_parser.add_argument("--output")
+    collect_list_parser.add_argument("--background-only", action="store_true")
+    collect_list_parser.add_argument("--require-count", action="store_true")
+    collect_list_parser.set_defaults(func=collect_list)
+
+    analyze_list_parser = sub.add_parser("analyze-list", help="收集个人列表并逐条生成媒体理解包")
+    analyze_list_parser.add_argument("--platform", choices=["douyin"], default="douyin")
+    analyze_list_parser.add_argument("--list-type", choices=["likes", "favorites"], default="likes")
+    analyze_list_parser.add_argument("--limit", type=int)
+    analyze_list_parser.add_argument("--focus", default="")
+    analyze_list_parser.add_argument("--output-root")
+    analyze_list_parser.add_argument("--batch-dir")
+    analyze_list_parser.add_argument("--resume")
+    analyze_list_parser.add_argument("--background-only", action="store_true")
+    analyze_list_parser.add_argument("--dry-run", action="store_true")
+    analyze_list_parser.add_argument("--require-count", action="store_true")
+    analyze_list_parser.add_argument(
+        "--continue-on-error", action=argparse.BooleanOptionalAction, default=None
+    )
+    analyze_list_parser.add_argument("--max-total-visual-calls", type=int)
+    analyze_list_parser.add_argument("--asr", choices=["auto", "local", "none"])
+    analyze_list_parser.add_argument("--asr-model")
+    analyze_list_parser.add_argument("--language")
+    analyze_list_parser.add_argument("--vision", choices=["auto", "none"], default="auto")
+    analyze_list_parser.add_argument("--storyboard-interval", type=float)
+    analyze_list_parser.add_argument("--max-frames", type=int)
+    analyze_list_parser.set_defaults(func=analyze_list)
+
     finalize_parser = sub.add_parser("finalize", help="审计理解包并在所有门禁通过后标记完成")
     finalize_parser.add_argument("package_dir")
     finalize_parser.add_argument(
@@ -2224,6 +2534,8 @@ def build_parser() -> argparse.ArgumentParser:
     analyze_parser.add_argument("--vision", choices=["auto", "none"], default="auto")
     analyze_parser.add_argument("--storyboard-interval", type=float)
     analyze_parser.add_argument("--max-frames", type=int)
+    analyze_parser.add_argument("--max-visual-calls", type=int)
+    analyze_parser.add_argument("--background-only", action="store_true")
     analyze_parser.set_defaults(func=analyze)
     return parser
 

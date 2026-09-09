@@ -2,12 +2,14 @@
 
 ## 交接时间与目标
 
-- 日期：2026-09-01
+- 日期：2026-09-09
 - 项目：`media-content-understanding`
 - 仓库：`https://github.com/miaomiao636/media-content-understanding`
 - 最新稳定版：`v0.2.2`
 - 最新预发布版：`v0.3.0-rc.2`
-- 当前目标：由不同设备和 Agent 安装并验收 HTML 阅读版；稳定版仍等待用户确认。
+- 当前目标：在 `feat/douyin-list-batch` 隔离分支完成未发布的 `v0.4.0-rc.1` 个人列表采集/批分析候选；稳定版仍等待用户确认。
+
+2026-09-09 新增工作区候选：`mcu collect-list` 可从用户已授权的抖音喜欢/收藏列表收集规范作品链接；`mcu analyze-list` 支持 dry-run、串行分析、原子批次 manifest、索引、预算和续跑。本功能通过随 Skill 分发的 Python CLI 跨 Agent 使用，但登录态只存在本机专用档案，不随 Git/Bundle 移植。Python 3.9 下 `252 passed`，喜欢/收藏真实后台 dry-run 均取得 20/20；用户已明确要求本轮不分析其列表内容，实际未调用模型。
 
 2026-09-01 新增变更：`0.3.0rc2` 中视频、图文和纯文字分析均会同时生成 `summary.md` 与 `summary.html`。HTML 支持包内图片和 MP4 短片播放，禁止包外/远程图片加载。本地 Python 3.9 下 217 项测试、静态检查、自测、编译、Skill 校验和构建均通过；GitHub Actions 18/18 个任务通过，`v0.3.0-rc.2` 已发布。
 

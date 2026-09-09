@@ -10,6 +10,19 @@
     "cookie_browser": "",
     "max_download_mb": 2048
   },
+  "collection": {
+    "default_limit": 20,
+    "max_limit": 100,
+    "max_scrolls": 50,
+    "no_growth_rounds": 3,
+    "scroll_wait_ms": 1200,
+    "timeout_seconds": 120
+  },
+  "batch": {
+    "max_workers": 1,
+    "continue_on_error": true,
+    "max_total_visual_calls": 100
+  },
   "asr": {
     "mode": "auto",
     "local_model": "small",

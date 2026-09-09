@@ -1,6 +1,6 @@
 import json
 
-from scripts.batch_orchestrator import initialize_batch, run_batch
+from scripts.batch_orchestrator import initialize_batch, load_batch_manifest, run_batch
 from scripts.douyin_list_collector import CollectedItem, CollectionResult
 
 
@@ -31,6 +31,7 @@ def test_initialize_batch_writes_resumable_manifest_and_indexes(tmp_path):
     assert stored["status"] == "queued"
     assert stored["order_basis"] == "page_order"
     assert [item["status"] for item in stored["items"]] == ["queued", "queued"]
+    assert load_batch_manifest(tmp_path / "batch")["focus"] == "提炼步骤"
     assert (tmp_path / "batch" / "index.md").is_file()
     assert (tmp_path / "batch" / "index.html").is_file()
 

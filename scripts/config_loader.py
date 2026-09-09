@@ -189,6 +189,8 @@ def validate_config(config: Dict[str, Any]) -> None:
         value = _number(config, "batch", key)
         if value <= 0 or not value.is_integer():
             raise ValueError(f"batch.{key} 必须是正整数")
+    if int(config["batch"]["max_workers"]) != 1:
+        raise ValueError("batch.max_workers 首版只支持 1")
     if not isinstance(config["batch"].get("continue_on_error"), bool):
         raise ValueError("batch.continue_on_error 必须是布尔值")
 

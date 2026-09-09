@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0rc1 - 2026-09-09
+
+- 新增 `mcu collect-list`，可从用户已授权的 Skill 专用浏览器档案收集抖音“喜欢”或“收藏”列表的规范作品链接。
+- 新增 `mcu analyze-list`，支持最近 1–100 条的后台 dry-run、串行批分析、逐项状态持久化和 `--resume` 续跑。
+- 新增 `media-analysis-batch` manifest 以及 Markdown/HTML 索引，每条作品继续生成独立的 `media-analysis-package`。
+- 采集器使用有界滚动、顺序去重和虚拟列表累计；仅保存作品 ID、类型和规范 URL，不保存列表页内容或 Cookie。
+- 列表初次登录只在可见专用窗口中等待用户操作；`--background-only` 仅复用既有授权，不绕过验证。
+- 单条视觉调用预算与批次总预算同时生效，异常用量会保守停止。
+
 ## 0.3.0rc2 - 2026-09-01
 
 Release candidate update for browser-readable analysis packages. Stable version remains 0.2.2 until user acceptance is complete.

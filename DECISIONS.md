@@ -318,3 +318,11 @@ FINAL-005～007 的后续候选制作交给 Claude Code；Codex 主 Agent不直�
 - `analyze` 生成初版 HTML，`finalize` 依据最新 Markdown 刷新；用户也可显式执行 `render-html`。
 - HTML 不含 JavaScript 或在线 CDN，禁用原始 Markdown HTML，并只显示理解包内真实存在的图片和短片，防止包外本机文件和远程跟踪资源被意外加载。
 - 为保持旧包可验证，`content.summary_html_file` 对旧包兼容可选；新包固定声明并生成 `summary.html`。
+
+## 2026-09-09：个人列表采集与内容分析分层
+
+- 列表采集只读取用户已授权的抖音专用档案，只保存顺序、作品 ID、类型和规范 URL；页面 HTML、Cookie 和签名资源 URL 不进入输出。
+- `collect-list` 负责可审计的链接 manifest，`analyze-list` 负责批次状态和续跑，单条实际处理仍以子进程复用 `mcu analyze`。
+- 不把宿主屏幕自动化当成公开契约；任何能读取 Skill 并执行本地 CLI 的 Agent 都可调用同一确定性接口。
+- 列表采集使用有界滚动、跨轮次累计去重和严格 URL 校验；初次登录必须在可见专用窗口由用户完成，后台模式不绕过验证。
+- 首版最多 100 条并固定串行，以避免同一档案并发占用、平台风控和外部模型费用失控。单条和整批视觉预算同时生效。

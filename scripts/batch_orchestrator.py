@@ -160,7 +160,7 @@ def initialize_batch(
     return manifest
 
 
-def _load_manifest(batch_dir: Path) -> Dict[str, Any]:
+def load_batch_manifest(batch_dir: Path) -> Dict[str, Any]:
     path = batch_dir / "batch-manifest.json"
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict) or payload.get("package_type") != BATCH_PACKAGE_TYPE:
@@ -184,7 +184,7 @@ def run_batch(
     continue_on_error: bool,
 ) -> Dict[str, Any]:
     batch_dir = Path(batch_dir).expanduser().resolve()
-    manifest = _load_manifest(batch_dir)
+    manifest = load_batch_manifest(batch_dir)
     items_root = (batch_dir / "items").resolve()
     items_root.mkdir(exist_ok=True)
     used = int(manifest.get("visual_calls_used") or 0)

@@ -1,9 +1,9 @@
 ---
 name: media-content-understanding
-description: Read and distill public Douyin or Bilibili links, including Douyin long text and image posts, into concise evidence-linked analysis packages. Use captions or ASR for video, and provenance-separated author text, image OCR, and visual inference for non-video posts. Do not use for Obsidian ingestion, download-only requests, private/paid media, or ordinary video editing.
+description: Read and distill public Douyin or Bilibili links, including Douyin long text and image posts, into concise evidence-linked analysis packages. Also collect and batch-analyze recent works from an authorized user's Douyin likes or favorites through an isolated browser profile. Use captions or ASR for video, and provenance-separated author text, image OCR, and visual inference for non-video posts. Do not use for Obsidian ingestion, download-only requests, private/paid media, or ordinary video editing.
 license: Apache-2.0
 metadata:
-  version: "v0.3.0-rc.2"
+  version: "v0.4.0-rc.1"
   supported-platforms: "douyin,bilibili"
 ---
 
@@ -31,11 +31,27 @@ uv run mcu analyze "<视频链接>"
 
 ## 输入
 
-- 必需：一个抖音或哔哩哔哩公开链接，可以是视频或抖音 `/note/` 非视频内容。
+- 单条模式：一个抖音或哔哩哔哩公开链接，可以是视频或抖音 `/note/` 非视频内容。
+- 列表模式：用户明确要求的抖音 `likes` 或 `favorites`、数量（1–100）和可选关注点；必须使用用户已授权的 Skill 专用浏览器档案。
 - 可选：用户关注点、输出目录、分析深度。
 - B站链接可能是短链、普通视频或指定分P；如果用户给出合集但未指定范围，先说明将处理的分P范围。
 
 只接受 `http`/`https`，并限制到抖音和哔哩哔哩域名。不得处理内网 URL、链接中的账号密码、DRM、付费、私密或绕过访问控制的内容。
+
+## 个人列表模式
+
+用户要求“最近 N 条点赞/收藏”时，不要使用宿主屏幕逐条点击；调用随 Skill 分发的确定性 CLI：
+
+```bash
+python3 <skill_dir>/scripts/mcu.py analyze-list --platform douyin --list-type likes --limit 20 --background-only
+```
+
+- 如果用户只允许测试采集而不允许分析，必须加 `--dry-run`；它不创建批次、不下载媒体、不调用模型。
+- 首次登录需去掉 `--background-only`，由用户在专用窗口中主动完成；不得自动绕过验证。
+- 中断后使用 `analyze-list --resume <batch_dir> --background-only`，不重复处理已完成项。
+- 首版串行处理，单条 `vision.max_visual_calls` 和整批 `batch.max_total_visual_calls` 同时生效。
+
+命令、输出契约、跨 Agent 调用和实现技术见 [references/douyin-list-collection.md](references/douyin-list-collection.md)。
 
 ## 标准流程
 

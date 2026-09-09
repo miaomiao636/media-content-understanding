@@ -16,6 +16,8 @@
 - 图文包的图片分析仍含“尚未校订”占位内容时，`mcu finalize` 会保持 `partial`，不能只改摘要就绕过视觉复核。
 - `yt-dlp` 主获取器，Playwright 真实浏览器可选回退。
 - 可选的 Skill 专用持久浏览器档案，首次登录后可跨任务复用抖音会话。
+- 从已授权的抖音“喜欢”或“收藏”列表按页面顺序收集最近作品链接，支持后台 dry-run。
+- 可续跑的串行批分析，每条复用单链接分析包，并受单条和整批视觉调用预算约束。
 - 平台字幕优先，无字幕时可使用 `faster-whisper`。
 - 稀疏故事板、外部视觉模型路由和宿主视觉回退。
 - 静态截图与动态短片的最小证据策略。
@@ -53,6 +55,20 @@ uv run mcu analyze "https://www.douyin.com/note/7659275356428852849" --vision no
 uv run mcu analyze "https://www.bilibili.com/video/BV..." --focus "提炼操作步骤和关键参数"
 ```
 
+只检查已授权列表能否取得最近 20 条链接，不下载或分析作品：
+
+```bash
+uv run mcu analyze-list --platform douyin --list-type likes --limit 20 --background-only --dry-run
+```
+
+真正生成批次分析包：
+
+```bash
+uv run mcu analyze-list --platform douyin --list-type favorites --limit 20 --background-only
+```
+
+首次需在可见专用窗口中由用户完成登录；后续才可后台复用。详细命令、续跑和跨 Agent 契约见 [抖音个人列表采集与批处理](references/douyin-list-collection.md)。
+
 也可以让支持 Agent Skills 的 Agent 直接使用：
 
 ```text
@@ -89,6 +105,7 @@ export MIMO_API_KEY="..."
 - 图集的外部 OCR/视觉分析复用现有 provider 路由、共享调用预算和上传上限。未配置 provider 时，`analyze` 会保留分层占位稿和原序图片，由支持视觉的宿主 Agent 校订。
 - 获取和视觉阶段写入磁盘或终端的错误会再次脱敏，移除常见凭据及 URL 查询参数；公共 Bundle 也拒绝大小写变体的凭据、Cookie、Token 和浏览器档案路径。
 - B站合集和多分P默认处理链接直接指向的单个视频/分P；批量范围应由用户明确指定。
+- 个人列表采集首版只支持抖音且最多 100 条；抖音 DOM、会话过期或风控可能导致部分采集或需要用户重新登录。
 
 ## 开发与验证
 

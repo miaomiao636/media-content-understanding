@@ -1,8 +1,10 @@
 # 项目进度
 
-> 最近更新：2026-09-01
+> 最近更新：2026-09-09
 
 ## 当前阶段
+
+`v0.4.0-rc.1` 的抖音个人列表候选已在隔离分支实现：完成 `collect-list`、`analyze-list`、后台 dry-run、虚拟列表累计、可续跑批次 manifest、Markdown/HTML 索引、单条/整批预算和跨 Agent CLI 契约。Python 3.9 下 `252 passed`，Ruff、self_test、compileall、Skill 校验和锁文件检查通过；喜欢/收藏的真实后台 dry-run 均取得 20/20。本候选未推送、未打标签、未发布；未分析用户列表内容。
 
 最新稳定版仍为 `v0.2.2`。`v0.3.0-rc.2` 已作为 GitHub Pre-release 发布，供不同设备和 Agent 安装验收。
 

@@ -102,6 +102,7 @@ def test_browser_profile_rejects_unsafe_overlap(tmp_path, location):
         {"collection": {"scroll_wait_ms": -1}},
         {"collection": {"timeout_seconds": 0}},
         {"batch": {"max_workers": 0}},
+        {"batch": {"max_workers": 2}},
         {"batch": {"max_total_visual_calls": 0}},
     ],
 )

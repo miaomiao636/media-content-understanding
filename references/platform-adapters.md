@@ -18,6 +18,12 @@
 4. 需要登录时，只有用户明确配置专用 Playwright 档案并主动完成登录后才保存该 Skill 的会话；验证码或权限控制仍不得绕过。
 5. 仍失败时建议用户上传有权处理的本地内容。
 
+### 个人列表
+
+在用户明确请求且已配置专用浏览器档案时，`douyin_list_collector.py` 可访问当前账号的“喜欢”或“收藏”列表。它只读取页面已渲染的 `/video/<id>` 和 `/note/<id>` 链接，进行有界滚动、跨轮次去重与严格域名/路径验证。列表页源码、Cookie 和带签名资源地址不进入采集 manifest。
+
+默认可见模式可在检测到登录/验证时有界等待用户操作；`--background-only` 不提供交互，会在会话过期或风控时返回明确错误。详见 [douyin-list-collection.md](douyin-list-collection.md)。
+
 ### 图文与长文本
 
 `/note/<id>` 由 `douyin-content` 适配器读取，并规范化为统一来源对象：

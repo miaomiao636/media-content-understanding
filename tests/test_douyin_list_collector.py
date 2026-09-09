@@ -62,9 +62,10 @@ class FakePage:
         self.body_text = body_text
         self.url = "https://www.douyin.com/user/self?showTab=like"
         self.scrolls = 0
+        self.selectors = []
 
     def locator(self, selector):
-        del selector
+        self.selectors.append(selector)
         return FakeLocator(self)
 
     def title(self):
@@ -102,6 +103,15 @@ def test_collect_from_page_scrolls_until_limit_and_preserves_page_order():
     assert page.scrolls == 1
 
 
+def test_collect_from_page_scopes_links_to_list_items_not_footer_or_navigation():
+    page = FakePage([["https://www.douyin.com/video/1"]])
+
+    collect_from_page(page, CollectionRequest(list_type="likes", limit=1))
+
+    detail_selectors = [selector for selector in page.selectors if selector != "body"]
+    assert detail_selectors == ['li a[href*="/video/"], li a[href*="/note/"]']
+
+
 def test_collect_from_page_stops_after_bounded_no_growth_rounds():
     page = FakePage([["https://www.douyin.com/video/1"]])
 
@@ -114,6 +124,29 @@ def test_collect_from_page_stops_after_bounded_no_growth_rounds():
     assert result.is_complete is False
     assert result.stop_reason == "no_growth"
     assert page.scrolls == 2
+
+
+def test_collect_from_page_accumulates_items_removed_by_virtualized_list():
+    page = FakePage(
+        [
+            ["https://www.douyin.com/video/1"],
+            ["https://www.douyin.com/video/2", "https://www.douyin.com/video/3"],
+        ]
+    )
+
+    result = collect_from_page(
+        page,
+        CollectionRequest(
+            list_type="likes",
+            limit=3,
+            max_scrolls=3,
+            no_growth_rounds=2,
+            scroll_wait_ms=0,
+        ),
+    )
+
+    assert [item.source_id for item in result.items] == ["1", "2", "3"]
+    assert result.is_complete is True
 
 
 def test_collect_from_page_refuses_login_and_challenge_pages():
@@ -200,3 +233,47 @@ def test_browser_collector_uses_persistent_background_context(tmp_path):
         )
     ]
     assert context.closed is True
+
+
+def test_browser_collector_waits_for_login_only_in_visible_mode(monkeypatch, tmp_path):
+    page = FakePage([["https://www.douyin.com/video/10"]], body_text="请先登录")
+    page.goto = lambda url, **kwargs: None
+    wait_calls = []
+
+    def finish_login(current_page, **kwargs):
+        wait_calls.append(kwargs)
+        current_page.body_text = ""
+        return True
+
+    monkeypatch.setattr("scripts.douyin_list_collector.wait_for_user_verification", finish_login)
+
+    class Context:
+        pages = [page]
+
+        def close(self):
+            pass
+
+    class Launcher:
+        def __init__(self, **kwargs):
+            pass
+
+        def _launch_context(self, playwright, error_type):
+            return Context(), None
+
+    class Manager:
+        def __enter__(self):
+            return object()
+
+        def __exit__(self, exc_type, exc, traceback):
+            pass
+
+    result = DouyinListCollector(
+        profile_dir=tmp_path / "profile",
+        headless=False,
+        timeout_seconds=30,
+        playwright_factory=lambda: Manager(),
+        launcher_factory=Launcher,
+    ).collect(CollectionRequest(list_type="likes", limit=1))
+
+    assert [item.source_id for item in result.items] == ["10"]
+    assert wait_calls == [{"timeout_seconds": 30}]

@@ -62,6 +62,22 @@ uv run mcu browser-profile reset --yes
 
 Ego Browser 的任务空间与 Playwright 专用档案是两套独立会话。宿主 Agent 可以在具备 Ego 时用它辅助查看页面，但 `mcu analyze` 内置回退不会自动接管 Ego 登录态。Playwright 打开新窗口不代表新档案；只要 `browser_profile_dir` 保持不变且未被清除，后续窗口会继续使用同一专用会话。
 
+## 个人列表与批处理配置
+
+| 字段 | 实际行为 |
+| --- | --- |
+| `collection.default_limit` | `collect-list`/`analyze-list` 未显式传 `--limit` 时的数量，默认 20 |
+| `collection.max_limit` | 用户可请求的硬上限，必须为 1–100 |
+| `collection.max_scrolls` | 列表页最多滚动轮数 |
+| `collection.no_growth_rounds` | 连续多少轮没有新链接后停止 |
+| `collection.scroll_wait_ms` | 每次滚动后等待页面渲染的毫秒数 |
+| `collection.timeout_seconds` | 页面打开及可见登录/验证等待上限 |
+| `batch.max_workers` | 预留并发字段；首版必须为 `1`，固定串行 |
+| `batch.continue_on_error` | 单条失败后是否继续处理后续项 |
+| `batch.max_total_visual_calls` | 整个批次的外部视觉 provider 总尝试预算 |
+
+`vision.max_visual_calls` 仍限制每一条作品。运行时传给单条的实际预算取“单条上限”和“批次剩余预算”中的较小值。详细命令见 [douyin-list-collection.md](douyin-list-collection.md)。
+
 ## ASR 配置
 
 | 字段 | 含义 |

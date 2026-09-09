@@ -107,3 +107,20 @@ python3 scripts/mcu.py finalize <package_dir>
 程序在完成所有判定后，使用同目录临时文件与原子替换一次写入 `manifest.json`。通过时状态为 `completed`；失败时状态为 `partial`，并在 `finalization.blockers` 列出结构化阻断项。`finalization.claim_audit` 保留结构化声明、匹配、未支持项和冲突。
 
 `--visual-evidence required` 可强制要求至少一项视觉证据；`--visual-evidence not-required` 只应在人工确认画面不承载必要信息时使用。
+
+## 批次外层契约
+
+`analyze-list` 另生成 `media-analysis-batch` 外层，它不替代本页的单条理解包：
+
+```text
+<batch>/
+├── batch-manifest.json
+├── index.md
+├── index.html
+└── items/
+    └── <media-analysis-package>/
+```
+
+`batch-manifest.json` 的 `package_type` 为 `media-analysis-batch`，记录平台、列表类型、请求/发现数量、采集完整性、批次状态、视觉调用用量和每项的规范 URL、作品 ID、尝试次数、状态及包内相对路径。每次状态转换都原子写入，以便 `--resume` 跳过 `completed`/`partial` 项并重试失败项。索引只链接 `items/` 内的包，越出批次目录的路径会被拒绝。
+
+详细用法和列表收集 manifest 见 [douyin-list-collection.md](douyin-list-collection.md)。

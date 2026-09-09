@@ -38,6 +38,17 @@
 
 报告中的凭据字段、Bearer token、常见 `sk-` 密钥和 URL 查询参数会在写入最终错误文件前再次脱敏。脱敏同时覆盖请求头、普通 `key=value` 以及 Python/JSON 字典中的 Cookie、API Key、Access/Refresh Token、Password、Client Secret 和 Secret Key。每份有效分段报告只会结算一次 `api_calls_used`；报告缺失或无法确定用量时，不会猜测并继续调用，而是保守耗尽当前工作流剩余预算。
 
+## 个人列表错误
+
+| 错误类型 | 含义 | 处理建议 |
+| --- | --- | --- |
+| `BROWSER_PROFILE_NOT_CONFIGURED` | 没有配置 Skill 专用浏览器档案 | 配置 `acquisition.browser_profile_dir`，不要指向日常 Chrome |
+| `BROWSER_PROFILE_IN_USE` | 另一任务正在占用同一专用档案 | 等待当前任务结束后续跑 |
+| `LIST_AUTHENTICATION_REQUIRED` | 列表页会话过期或尚未登录 | 去掉 `--background-only`，在可见专用窗口中登录 |
+| `LIST_CHALLENGE_REQUIRED` | 列表页要求人机验证 | 只能由用户在可见窗口中完成；不绕过 |
+| `LIST_INCOMPLETE` | 启用 `--require-count` 但页面未提供足够规范链接 | 检查列表实际数量，或在允许部分结果时去掉该参数 |
+| `BATCH_BUDGET_EXHAUSTED` | 整批视觉调用预算已用完 | 审查已有结果和成本后，调整总预算并使用 `--resume` |
+
 ## 终止报告
 
 视觉链耗尽时至少说明：

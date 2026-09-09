@@ -1,10 +1,10 @@
 # 项目上下文
 
-> 最近核对：2026-09-01
+> 最近核对：2026-09-09
 > 项目根目录：以当前 Git 检出目录为准
 > GitHub：`https://github.com/miaomiao636/media-content-understanding`
 > 最新稳定 Release：`v0.2.2`；最新 Pre-release：`v0.3.0-rc.2`
-> 当前工作区：`v0.3.0-rc.2` HTML 阅读版已发布；本地 Python 3.9 下 217 项回归及 GitHub Actions 18/18 个跨平台任务通过
+> 当前工作区：正在 `feat/douyin-list-batch` 隔离分支制作未发布的 `v0.4.0-rc.1` 候选；公开最新版仍为 `v0.3.0-rc.2`
 
 ## 项目定位
 
@@ -30,6 +30,7 @@
 5. 外部视觉模型按优先级故障切换，每次失败记录错误类型和处理建议。
 6. 输出独立、结构化、可验证的媒体理解包，供人或后续 Agent 使用。
 7. 能够通过 GitHub 分发，并在 macOS、Windows、Linux 和不同 Agent 客户端中移植。
+8. 在用户明确授权的专用浏览器档案中，收集抖音喜欢/收藏列表并生成可续跑的批次分析。
 
 ## 已核实的技术栈
 
@@ -43,7 +44,7 @@
 | 视觉调用 | OpenAI 兼容 HTTP 接口；内置 `standard`、`qwen-omni`、`xiaomi-mimo` 请求配置 |
 | 凭据管理 | 环境变量优先；macOS Keychain；Windows/Linux Python Keyring |
 | 配置 | JSON 文件，默认位置由操作系统决定，也可用 `MEDIA_CONTENT_CONFIG` 或 `--config` 指定 |
-| 持久输出 | 文件系统中的 `media-analysis-package` |
+| 持久输出 | 文件系统中的 `media-analysis-package` 和 `media-analysis-batch` |
 | 缓存 | 带根标记和任务标记的本地临时目录 |
 | 构建与依赖 | `pyproject.toml`、setuptools、`uv.lock` |
 | 测试与质量 | pytest、Ruff、离线 `scripts/self_test.py`、GitHub Actions |
@@ -60,7 +61,7 @@
      SKILL.md
         │
         ▼
- mcu doctor / acquire / analyze
+ mcu doctor / acquire / analyze / collect-list / analyze-list
         │
         ├── config_loader + credential_store
         ├── SourceRouter（抖音图文专用路由；视频 yt-dlp → Playwright）
@@ -80,6 +81,8 @@
 | `scripts/mcu.py` | 统一 CLI；编排获取、转写、故事板、视觉综合、输出与验证 |
 | `scripts/source_adapter.py` | URL 白名单、短链解析、`yt-dlp` 与 Playwright 获取、按 URL Cookie 隔离、安全媒体下载与完整性核验 |
 | `scripts/douyin_content_adapter.py` | 抖音图文、长文本和混合内容解析，正文/元数据提取与安全图片下载 |
+| `scripts/douyin_list_collector.py` | 已授权的抖音喜欢/收藏列表读取、有界滚动、链接规范化与去重 |
+| `scripts/batch_orchestrator.py` | 串行批分析、状态原子持久化、预算控制、续跑与批次索引 |
 | `scripts/browser_verification.py` | 视频与图文共用的登录/验证码/滑块检测、用户等待和超时边界 |
 | `scripts/asr_router.py` | 字幕选择与规范化、本地 ASR |
 | `scripts/vision_router.py` | provider 选择、请求适配、重试、故障切换与脱敏错误报告 |
@@ -118,6 +121,12 @@ mcu [--config PATH] doctor
 mcu [--config PATH] browser-profile status
 mcu [--config PATH] browser-profile reset [--yes]
 mcu [--config PATH] acquire URL [--work-dir PATH]
+mcu [--config PATH] collect-list --platform douyin --list-type likes|favorites
+    [--limit COUNT] [--output PATH] [--background-only] [--require-count]
+mcu [--config PATH] analyze-list --platform douyin --list-type likes|favorites
+    [--limit COUNT] [--focus TEXT] [--background-only] [--dry-run]
+    [--batch-dir PATH] [--max-total-visual-calls COUNT]
+mcu [--config PATH] analyze-list --resume BATCH_DIR [--background-only]
 mcu [--config PATH] analyze URL
     [--focus TEXT] [--output-root PATH]
     [--asr auto|local|none] [--asr-model NAME] [--language CODE]
@@ -132,6 +141,7 @@ package_tool.py render-html PACKAGE_DIR
 - `0`：命令成功，或输出包通过结构校验。
 - `2`：配置、输入、依赖、获取或运行错误。
 - `3`：`analyze` 已生成输出，但输出包校验未通过。
+- `3`：`analyze-list` 已生成批次，但仍有失败、待用户操作或未处理项。
 
 ### 视觉路由接口
 
@@ -177,6 +187,8 @@ package_tool.py render-html PACKAGE_DIR
 ### 事实
 
 - 最新稳定 Release `v0.2.2` 只处理视频；`v0.3.0-rc.2` 是 GitHub 上已发布的最新 Pre-release，新增 HTML 阅读版。
+- 未发布的 `v0.4.0-rc.1` 工作区候选已实现抖音喜欢/收藏列表收集、dry-run、可续跑串行批分析和批次索引。
+- 2026-09-09 本机专用档案的真实后台 dry-run 已分别从喜欢和收藏列表取得 20/20 条；只返回计数，未创建批次、未下载媒体、未调用模型。
 - 当前候选已经实现抖音 `gallery`、`long_text`、`mixed` 来源获取与统一分析编排；FINAL-005 attempt 3 已用当前代码实时完成 `analyze → 校订 → finalize completed`。
 - 当前候选已经实现基于字幕触发词和场景变化的关键截图与动态短片计划，并通过真实 FFmpeg 黑盒验收。
 - 当前候选已加入 `mcu finalize` 和事实审计。最新整合修复了未校订图片层绕过、ISO 日期/域名/文件误判、多项正确事实互相误判和常见凭据脱敏遗漏；全量 212 项测试通过。
@@ -197,9 +209,11 @@ package_tool.py render-html PACKAGE_DIR
 - 缓存容量策略不会为满足上限而删除近期 `running` 任务，因此并发任务本身超过上限时会暂时超额，这是有意的安全取舍。
 - 外部模型会接收用户提供的媒体证据；用户需确认内容授权、隐私和服务商条款。
 - 抖音登录仍受平台风控影响；专用持久档案已实测可跨任务复用，但不能保证平台会话永不过期。
+- 列表中的“最近”严格表示抖音当前页面展示顺序，而不是 CLI 可独立核验的点赞/收藏时间戳；平台改版可能需要更新 DOM 选择器。
 - 自动摘要可能误写数字或把引流视频误当作完整教程；`partial` 包必须由宿主依据转写和画面证据校订后才能进入下游知识库。
 - 抖音实时风控会使同一公开图文样本在不同时间返回挑战；实现不得绕过登录或挑战，真实成功收据只证明记录时刻的可用性。
 - 候选代码已推送至 `main`；本机仍保留未跟踪的 Agent 交接文件，接手 Agent 不得重置、覆盖、删除或提交这些用户/内部文件。
+- 上一条只指 `v0.3.0-rc.2`；当前 `v0.4.0-rc.1` 列表候选仅在本地 `feat/douyin-list-batch` 分支，尚未推送或发布。
 - RC 已可供公开安装测试，但还不能晋升稳定版：FINAL-006/007 在持久化工作流中仍无完整独立通过报告；Claude Code 仅完成项目级注册验证，真实模型触发被未登录状态阻断；用户跨设备/跨 Agent 验收尚未完成。
 
 ## 关键仓库历史
