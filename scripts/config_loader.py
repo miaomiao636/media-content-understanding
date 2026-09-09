@@ -43,6 +43,19 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "cookie_browser": "",
         "max_download_mb": 2048,
     },
+    "collection": {
+        "default_limit": 20,
+        "max_limit": 100,
+        "max_scrolls": 50,
+        "no_growth_rounds": 3,
+        "scroll_wait_ms": 1200,
+        "timeout_seconds": 120,
+    },
+    "batch": {
+        "max_workers": 1,
+        "continue_on_error": True,
+        "max_total_visual_calls": 100,
+    },
     "asr": {
         "mode": "auto",
         "local_model": "small",
@@ -152,6 +165,33 @@ def validate_config(config: Dict[str, Any]) -> None:
             comparison = "必须是非负整数" if minimum == 0 else "必须是正整数"
             raise ValueError(f"evidence.{key} {comparison}")
 
+    collection = config["collection"]
+    for key in ("default_limit", "max_limit", "max_scrolls", "no_growth_rounds", "scroll_wait_ms", "timeout_seconds"):
+        value = _number(config, "collection", key)
+        if not value.is_integer():
+            raise ValueError(f"collection.{key} 必须是整数")
+    default_limit = int(collection["default_limit"])
+    max_limit = int(collection["max_limit"])
+    if not 1 <= max_limit <= 100:
+        raise ValueError("collection.max_limit 必须在 1 到 100 之间")
+    if not 1 <= default_limit <= max_limit:
+        raise ValueError("collection.default_limit 必须在 1 到 collection.max_limit 之间")
+    if int(collection["max_scrolls"]) < 0:
+        raise ValueError("collection.max_scrolls 不能为负数")
+    if int(collection["no_growth_rounds"]) <= 0:
+        raise ValueError("collection.no_growth_rounds 必须大于 0")
+    if int(collection["scroll_wait_ms"]) < 0:
+        raise ValueError("collection.scroll_wait_ms 不能为负数")
+    if int(collection["timeout_seconds"]) <= 0:
+        raise ValueError("collection.timeout_seconds 必须大于 0")
+
+    for key in ("max_workers", "max_total_visual_calls"):
+        value = _number(config, "batch", key)
+        if value <= 0 or not value.is_integer():
+            raise ValueError(f"batch.{key} 必须是正整数")
+    if not isinstance(config["batch"].get("continue_on_error"), bool):
+        raise ValueError("batch.continue_on_error 必须是布尔值")
+
 
 def load_config(explicit: Optional[str] = None) -> Tuple[Dict[str, Any], Optional[Path]]:
     selected = explicit or os.environ.get("MEDIA_CONTENT_CONFIG")
@@ -166,7 +206,16 @@ def load_config(explicit: Optional[str] = None) -> Tuple[Dict[str, Any], Optiona
     else:
         path = None
 
-    for section in ("paths", "acquisition", "asr", "retention", "vision", "evidence"):
+    for section in (
+        "paths",
+        "acquisition",
+        "collection",
+        "batch",
+        "asr",
+        "retention",
+        "vision",
+        "evidence",
+    ):
         _require_section(config, section)
 
     paths = config["paths"]

@@ -25,7 +25,9 @@ def test_loading_partial_existing_config_does_not_mutate_global_defaults(tmp_pat
     assert DEFAULT_CONFIG == before
 
 
-@pytest.mark.parametrize("section", ["paths", "acquisition", "asr", "retention", "vision"])
+@pytest.mark.parametrize(
+    "section", ["paths", "acquisition", "collection", "batch", "asr", "retention", "vision"]
+)
 def test_configuration_sections_must_be_objects(tmp_path, section):
     path = tmp_path / "config.json"
     path.write_text(json.dumps({section: None}), encoding="utf-8")
@@ -92,6 +94,15 @@ def test_browser_profile_rejects_unsafe_overlap(tmp_path, location):
         {"vision": {"max_visual_calls": 1.5}},
         {"vision": {"max_upload_mb": 0}},
         {"vision": {"verification_mode": "always"}},
+        {"collection": {"default_limit": 0}},
+        {"collection": {"default_limit": 101}},
+        {"collection": {"max_limit": 0}},
+        {"collection": {"max_scrolls": -1}},
+        {"collection": {"no_growth_rounds": 0}},
+        {"collection": {"scroll_wait_ms": -1}},
+        {"collection": {"timeout_seconds": 0}},
+        {"batch": {"max_workers": 0}},
+        {"batch": {"max_total_visual_calls": 0}},
     ],
 )
 def test_invalid_runtime_limits_are_rejected(tmp_path, override):
@@ -100,3 +111,19 @@ def test_invalid_runtime_limits_are_rejected(tmp_path, override):
 
     with pytest.raises(ValueError):
         load_config(str(path))
+
+
+def test_collection_and_batch_defaults_are_bounded():
+    assert DEFAULT_CONFIG["collection"] == {
+        "default_limit": 20,
+        "max_limit": 100,
+        "max_scrolls": 50,
+        "no_growth_rounds": 3,
+        "scroll_wait_ms": 1200,
+        "timeout_seconds": 120,
+    }
+    assert DEFAULT_CONFIG["batch"] == {
+        "max_workers": 1,
+        "continue_on_error": True,
+        "max_total_visual_calls": 100,
+    }
