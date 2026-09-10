@@ -8,12 +8,12 @@
 - 路径：以当前 Git 检出目录为准
 - 仓库：`https://github.com/miaomiao636/media-content-understanding`
 - 分支：`main`
-- 当前稳定发布目标：`v0.4.0`；用户已认可深度提炼质量，等待本次推送和在线核验。
+- 最新稳定标签：`v0.4.0`，指向 `862770b`；GitHub Release 和四个附件已公开。
 - 上一预发布标签：`v0.3.0-rc.2`，指向 `749a938`。
 - 形态：Agent Skill + Python CLI，不是 Web 服务，不使用数据库。
 - `v0.4.0` 能力：公开抖音图文/视频与哔哩哔哩视频、关键截图/短片、事实和信息量完成门禁、HTML 阅读版，以及已授权抖音喜欢/收藏列表的后台采集与批分析。
 - 输出：`media-analysis-package` 1.0；`summary.md` 是可编辑主文档，`summary.html` 是可显示包内图片和 MP4 短片的浏览器阅读层。分析先生成 `partial`，只有显式 `mcu finalize` 通过门禁后才能进入 `completed`。
-- 当前审核结论：用户已明确认可深度提炼结果；发布仍以本次全量验证和 GitHub 在线状态为最终证据。
+- 当前审核结论：用户已明确认可深度提炼结果；本地 254 项测试、两次 GitHub 18/18 任务矩阵、Release 附件和共享安装均已核验。
 
 ## Context 导航
 

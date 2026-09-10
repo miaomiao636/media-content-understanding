@@ -5,8 +5,8 @@
 - 日期：2026-09-10
 - 项目：`media-content-understanding`
 - 仓库：`https://github.com/miaomiao636/media-content-understanding`
-- 当前发布目标：稳定版 `v0.4.0`
-- 当前状态：用户已认可深度提炼质量；正在完成信息量门禁、文档、全量验证、GitHub 发布和从 GitHub 重新安装。
+- 最新稳定版：`v0.4.0`，标签指向 `862770b`
+- 当前状态：信息量门禁、文档、全量验证、GitHub Release、四个附件和从 GitHub 重新安装均已完成。
 
 2026-09-10 新增稳定质量规则：摘要必须提供来源特有的机制、条件、限制、判断标准和可执行信息，不能以时间轴复述或形式完整的泛泛句子代替。`mcu finalize` 会按来源规模检查最低有效信息量；`references/summary-quality.md` 规定人类/Agent 内容判断标准。最终必须明确交付 `summary.md` 和 `summary.html`。
 
@@ -34,7 +34,7 @@ Claude Code 与 CodeBuddy 已完成历史候选交付和本地复审。2026-09-0
 - 阶段：`implementation`
 - 检查点：`.agent-workflow/checkpoints/20260830T151453097862Z-paused.json`
 - 最新 Claude Code 交接检查点：`.agent-workflow/checkpoints/20260831T113325247086Z-paused.json`。
-- 当前动作：完成 `v0.4.0` 全量验证、GitHub 稳定发布、共享 Skill 重装和版本核验。
+- 当前动作：进入稳定版维护；以真实使用反馈复核内容质量和平台适配变化。
 - 状态校验：暂停前 `workflow.py validate` 返回 `ok: true`；只有预期的任务写路径冲突警告。
 - 版本元数据：已更新至 `0.3.0rc2`（PEP 440）/ `v0.3.0-rc.2`（展示格式），通过 `test_release_metadata.py` 规范化映射验证。
 
