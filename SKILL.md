@@ -3,7 +3,7 @@ name: media-content-understanding
 description: Read and distill public Douyin or Bilibili links, including Douyin long text and image posts, into concise evidence-linked analysis packages. Also collect and batch-analyze recent works from an authorized user's Douyin likes or favorites through an isolated browser profile. Use captions or ASR for video, and provenance-separated author text, image OCR, and visual inference for non-video posts. Do not use for Obsidian ingestion, download-only requests, private/paid media, or ordinary video editing.
 license: Apache-2.0
 metadata:
-  version: "v0.4.0-rc.1"
+  version: "v0.4.0"
   supported-platforms: "douyin,bilibili"
 ---
 
@@ -132,6 +132,8 @@ CLI 会先生成稀疏故事板。Agent 必须复核故事板，只保留真正�
 
 ### 6. 综合提炼
 
+先读取并遵循 [references/summary-quality.md](references/summary-quality.md)。最终结果应使用户围绕关注点做判断或执行时，不必重新观看来源才能找回关键细节。固定结构只是目录，不是质量标准；必须提取来源中特有的机制、原因、限制、判断条件和行动信息。
+
 最终 `summary.md` 至少包括：
 
 - 一分钟内可读完的核心结论。
@@ -142,13 +144,15 @@ CLI 会先生成稀疏故事板。Agent 必须复核故事板，只保留真正�
 - 来源明确说明、合理推断和缺失信息。
 - 复刻前仍需补充或验证的事项。
 
+技术或教程内容在来源支持时，还要整理角色/流程/失败模式，以及可直接使用的模板、清单或配置。Agent 新增的结构化整理必须明确标为“Agent 整理”，与作者原意、画面事实和合理推断分开。不得用时间轴堆砌、每节一句泛泛描述或“已经核实”的声明代替实质提炼，也不得为了通过字数门槛而重复或虚构。
+
 CLI 可能生成自动准备稿。若 `manifest.json` 状态为 `partial`，Agent 必须完成视觉检查和摘要校订，然后运行完成门禁：
 
 ```bash
 python3 <skill_dir>/scripts/mcu.py finalize <package_dir>
 ```
 
-`finalize` 会同时检查摘要是否仍为准备稿、必需结构是否完整、内容需要的截图或短片是否存在、图文包的 `image-analysis.md` 是否仍含未校订占位内容，以及数字范围、金额、百分比、时长、版本号和模型/软件名是否与来源一致。审计会同时读取来源正文、转写、`steps.md`/结构化 `steps`、章节和媒体描述，并保留来源类型与可信层级。即使摘要的错误值被媒体描述重复，也不能掩盖转写或步骤中的矛盾值。只有所有门禁通过才会原子地写入 `completed`；否则包保持 `partial`，阻断项写入 `manifest.finalization.blockers` 并返回到 CLI。不要手工改写完成状态，也不要只改摘要而保留未校订图片层。
+`finalize` 会同时检查摘要是否仍为准备稿、必需结构是否完整、摘要有效信息量是否与来源规模相称、内容需要的截图或短片是否存在、图文包的 `image-analysis.md` 是否仍含未校订占位内容，以及数字范围、金额、百分比、时长、版本号和模型/软件名是否与来源一致。审计会同时读取来源正文、转写、`steps.md`/结构化 `steps`、章节和媒体描述，并保留来源类型与可信层级。即使摘要的错误值被媒体描述重复，也不能掩盖转写或步骤中的矛盾值。只有所有门禁通过才会原子地写入 `completed`；否则包保持 `partial`，阻断项写入 `manifest.finalization.blockers` 并返回到 CLI。不要手工改写完成状态，也不要只改摘要而保留未校订图片层。
 
 `analyze` 和 `finalize` 还会同步生成 `summary.html` HTML 阅读版。它可直接用浏览器打开，会渲染 Markdown 表格和包内图片，并将 `media/clips/*.mp4` 显示为带播放控件的本地视频。HTML 是派生阅读层，`summary.md` 仍是可编辑的主文档。手工修改 Markdown 后，运行 `finalize` 或以下命令重新生成：
 
@@ -165,7 +169,7 @@ python3 <skill_dir>/scripts/package_tool.py validate <package_dir>
 python3 <skill_dir>/scripts/mcu.py finalize <package_dir>
 ```
 
-`validate` 负责基础文件契约，`finalize` 负责完成状态门禁和 HTML 重生成。任一失败时先修复包内容。最终向用户报告 Markdown 摘要、HTML 阅读版、转写、截图、短片和错误报告的具体路径。
+`validate` 负责基础文件契约，`finalize` 负责完成状态门禁和 HTML 重生成。任一失败时先修复包内容。最终向用户明确交付 Markdown 摘要和 HTML 阅读版的具体路径，并在存在时列出转写、图片分析、截图、短片和错误报告；不能只报告验证状态或遗漏 HTML。
 
 ## 证据与安全边界
 

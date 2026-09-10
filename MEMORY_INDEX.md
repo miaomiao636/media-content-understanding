@@ -1,6 +1,6 @@
 # 项目记忆索引
 
-> 最近更新：2026-09-01
+> 最近更新：2026-09-10
 
 ## 快速事实
 
@@ -8,14 +8,12 @@
 - 路径：以当前 Git 检出目录为准
 - 仓库：`https://github.com/miaomiao636/media-content-understanding`
 - 分支：`main`
-- 最新稳定标签：`v0.2.2`
-- 最新预发布标签：`v0.3.0-rc.2`，指向 `749a938`；版本元数据为 `0.3.0rc2`
-- 最新预发布新增 `summary.html` 阅读版；本地 Python 3.9 下 217 项测试和 GitHub Actions 18/18 个任务通过。
+- 当前稳定发布目标：`v0.4.0`；用户已认可深度提炼质量，等待本次推送和在线核验。
+- 上一预发布标签：`v0.3.0-rc.2`，指向 `749a938`。
 - 形态：Agent Skill + Python CLI，不是 Web 服务，不使用数据库。
-- 稳定版能力：公开抖音和哔哩哔哩视频。
-- 预发布新增：失败报告聚合、关键截图/动态短片、事实一致性与 `finalize` 门禁、抖音图文/长文本来源及统一分析编排。
+- `v0.4.0` 能力：公开抖音图文/视频与哔哩哔哩视频、关键截图/短片、事实和信息量完成门禁、HTML 阅读版，以及已授权抖音喜欢/收藏列表的后台采集与批分析。
 - 输出：`media-analysis-package` 1.0；`summary.md` 是可编辑主文档，`summary.html` 是可显示包内图片和 MP4 短片的浏览器阅读层。分析先生成 `partial`，只有显式 `mcu finalize` 通过门禁后才能进入 `completed`。
-- 当前审核结论：HTML 阅读版已通过本地 Python 3.9 下 217 项测试与 GitHub Actions 18/18 个任务；Skill ZIP、wheel、sdist 与校验和已作为 `v0.3.0-rc.2` Pre-release 发布。真实非 Codex 模型触发和用户跨设备验收仍未完成，因此不得晋升稳定版。
+- 当前审核结论：用户已明确认可深度提炼结果；发布仍以本次全量验证和 GitHub 在线状态为最终证据。
 
 ## Context 导航
 
@@ -39,7 +37,7 @@
 | 字幕与 ASR | `scripts/asr_router.py` |
 | 视觉路由 | `scripts/vision_router.py`、`references/visual-routing.md` |
 | 配置、密钥与错误脱敏 | `scripts/config_loader.py`、`scripts/credential_store.py`、`scripts/sanitization.py`、`assets/config.example.json` |
-| 输出契约 | `scripts/package_tool.py`、`references/package-contract.md` |
+| 输出契约与提炼质量 | `scripts/package_tool.py`、`references/package-contract.md`、`references/summary-quality.md` |
 | 事实一致性 | `scripts/claim_audit.py`、`tests/test_claim_audit.py`、`tests/test_package_finalize.py` |
 | 证据筛选 | `scripts/evidence_selector.py`、`tests/test_evidence_workflow.py` |
 | 缓存安全 | `scripts/cleanup.py`、`references/storage-retention.md` |
@@ -61,4 +59,4 @@
 1. FINAL-003 已通过第二轮独立验收，不需要重做。
 2. CodeBuddy 的本地候选复审之后，Codex 又完成四组整合修复、最新产物重建和 Python 3.9 干净验证；当前报告以 `.agent-workflow/reports/FINAL-007-integration-repair-codex.md` 为准，CodeBuddy 报告保留为历史证据。
 3. 仍需目标环境完成：Claude Code 登录后真实 `/media-content-understanding` 触发，以及用户在其他设备/Agent 对抖音、B站和视觉故障接管的安装验收。
-4. RC 已发布；稳定版 `v0.3.0` 必须等待用户验收。
+4. 用户已于 2026-09-10 完成内容质量验收，当前允许发布稳定版 `v0.4.0`。

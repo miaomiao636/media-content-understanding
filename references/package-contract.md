@@ -97,7 +97,7 @@ python3 scripts/mcu.py finalize <package_dir>
 门禁必须在同一次判定中同时通过：
 
 1. `summary.md` 是实质性摘要，不是自动准备稿。
-2. 摘要包含核心结论、问题/场景、章节/主题结构、步骤/参数、视觉证据、来源/推断/缺失信息和复刻前待验证事项。
+2. 摘要包含核心结论、问题/场景、章节/主题结构、步骤/参数、视觉证据、来源/推断/缺失信息和复刻前待验证事项；有效信息量还要达到按来源规模计算的最低门槛。明显空泛时返回 `SUMMARY_LOW_INFORMATION_DENSITY`。
 3. 当来源文字、转写或 `content.visual_evidence_required` 表明必须看画面时，`manifest.media` 包含真实存在的必要截图或短片。`content.required_visual_evidence` 可显式声明 `image` 或 `clip`。
 4. `gallery` 和 `mixed` 包的 `image-analysis.md` 不得仍含“尚未校订”等占位内容；只改写 `summary.md` 不能绕过图片 OCR 与画面分析复核。
 5. 事实审计没有严重冲突。审计结构固定覆盖数字范围、金额、百分比、时长、版本号和模型/软件名（包括无版本号的 `Claude`、`Gemini`、`Microsoft Excel` 等常见名称）；例如来源的 `300-3000` 与摘要的 `300-30000` 会被判定为严重冲突。
@@ -105,6 +105,8 @@ python3 scripts/mcu.py finalize <package_dir>
 事实审计的实际来源包括 `source-content.md`、`transcript.md`、声明的步骤文件或约定的 `steps.md`、`content.steps`/`manifest.steps`、`chapters`、来源元数据和 `media[].reason/description`。正文与转写属于直接来源，媒体描述属于派生来源。判定每个摘要声明时必须检查全部同主题证据；在派生来源中找到同值，不得忽略直接来源或其他来源中的矛盾值。版本号会绑定最近的软件对象；同一证据来源中并列出现且包含摘要精确值的多个正确版本、金额、时长、百分比或软件名称，不得互相制造严重冲突。不同证据来源仍按来源可信度和对象对齐检查真实矛盾。
 
 程序在完成所有判定后，使用同目录临时文件与原子替换一次写入 `manifest.json`。通过时状态为 `completed`；失败时状态为 `partial`，并在 `finalization.blockers` 列出结构化阻断项。`finalization.claim_audit` 保留结构化声明、匹配、未支持项和冲突。
+
+`finalization.summary_quality` 记录 `summary_chars`、`source_chars` 和 `required_summary_chars`。当前最低有效字符门槛按来源规模分级：来源达到 600/2000/6000 个有效字符时，摘要至少达到 320/600/900 个有效字符；更短来源的底线为 140。有效字符计数会排除 Markdown 标记、标题和 URL。该门槛只用于拦截明显空泛结果，不代表质量已经充分；不得通过重复、填充或虚构绕过，完整标准见 [summary-quality.md](summary-quality.md)。
 
 `--visual-evidence required` 可强制要求至少一项视觉证据；`--visual-evidence not-required` 只应在人工确认画面不承载必要信息时使用。
 

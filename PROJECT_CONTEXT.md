@@ -1,10 +1,9 @@
 # 项目上下文
 
-> 最近核对：2026-09-09
+> 最近核对：2026-09-10
 > 项目根目录：以当前 Git 检出目录为准
 > GitHub：`https://github.com/miaomiao636/media-content-understanding`
-> 最新稳定 Release：`v0.2.2`；最新 Pre-release：`v0.3.0-rc.2`
-> 当前工作区：正在 `feat/douyin-list-batch` 隔离分支制作未发布的 `v0.4.0-rc.1` 候选；公开最新版仍为 `v0.3.0-rc.2`
+> 当前发布目标：稳定版 `v0.4.0`；用户已完成内容质量验收，待本次验证、推送与安装收尾
 
 ## 项目定位
 
@@ -31,6 +30,7 @@
 6. 输出独立、结构化、可验证的媒体理解包，供人或后续 Agent 使用。
 7. 能够通过 GitHub 分发，并在 macOS、Windows、Linux 和不同 Agent 客户端中移植。
 8. 在用户明确授权的专用浏览器档案中，收集抖音喜欢/收藏列表并生成可续跑的批次分析。
+9. 生成具备信息增量的深度提炼，覆盖来源特有机制、边界和可执行内容，并明确交付 Markdown 与 HTML。
 
 ## 已核实的技术栈
 
@@ -88,7 +88,7 @@
 | `scripts/vision_router.py` | provider 选择、请求适配、重试、故障切换与脱敏错误报告 |
 | `scripts/media_tools.py` | FFmpeg 探测、抽帧、短片、故事板和音频提取 |
 | `scripts/evidence_selector.py` | 按字幕视觉触发词和场景变化规划关键截图与动态短片 |
-| `scripts/package_tool.py` | `media-analysis-package` 1.0 初始化、校验、HTML 阅读版生成与 finalize 完成门禁 |
+| `scripts/package_tool.py` | `media-analysis-package` 1.0 初始化、校验、HTML 阅读版生成、信息量与事实一致性完成门禁 |
 | `scripts/sanitization.py` | 获取和视觉错误的共享脱敏边界 |
 | `scripts/claim_audit.py` | 数字、金额、百分比、时长、版本和模型/软件名称的结构化事实审计及对象对齐 |
 | `scripts/config_loader.py` | 默认配置、深度合并、跨平台路径解析 |
@@ -159,7 +159,7 @@ package_tool.py render-html PACKAGE_DIR
 - `schema_version`：`1.0`。
 - `package_type`：`media-analysis-package`。
 - 状态集合：`initialized`、`partial`、`completed`、`failed_acquisition`、`failed_visual`。
-- 当前 `mcu analyze` 先写入 `partial`；`mcu finalize` 只有在摘要、结构、必要视觉证据、图文图片层校订和严重事实冲突门禁全部通过时，才原子写入 `completed`，否则保持 `partial` 并列出阻断项。
+- 当前 `mcu analyze` 先写入 `partial`；`mcu finalize` 只有在摘要、结构、来源规模感知的信息量、必要视觉证据、图文图片层校订和严重事实冲突门禁全部通过时，才原子写入 `completed`，否则保持 `partial` 并列出阻断项。
 - 媒体证据必须位于包内，包含路径、类型、时间点/范围、保留原因和画面说明。
 - 新理解包声明 `content.summary_html_file=summary.html`；`analyze` 会在媒体登记后生成，`finalize` 会根据最新 Markdown 刷新。HTML 只引用包内真实存在的图片和短片。
 
@@ -186,8 +186,7 @@ package_tool.py render-html PACKAGE_DIR
 
 ### 事实
 
-- 最新稳定 Release `v0.2.2` 只处理视频；`v0.3.0-rc.2` 是 GitHub 上已发布的最新 Pre-release，新增 HTML 阅读版。
-- 未发布的 `v0.4.0-rc.1` 工作区候选已实现抖音喜欢/收藏列表收集、dry-run、可续跑串行批分析和批次索引。
+- `v0.4.0` 已完成版本元数据和稳定发布候选内容：包含抖音喜欢/收藏列表收集、dry-run、可续跑串行批分析、批次索引、HTML 阅读版和深度提炼质量门禁；最终公开状态以本次推送与 Release 核验为准。
 - 2026-09-09 本机专用档案的真实后台 dry-run 已分别从喜欢和收藏列表取得 20/20 条；只返回计数，未创建批次、未下载媒体、未调用模型。
 - 当前候选已经实现抖音 `gallery`、`long_text`、`mixed` 来源获取与统一分析编排；FINAL-005 attempt 3 已用当前代码实时完成 `analyze → 校订 → finalize completed`。
 - 当前候选已经实现基于字幕触发词和场景变化的关键截图与动态短片计划，并通过真实 FFmpeg 黑盒验收。
@@ -199,7 +198,7 @@ package_tool.py render-html PACKAGE_DIR
 
 ### 推理
 
-- 对外最准确的表述是“稳定版 0.2.2，公开测试版 0.3.0-rc.2”；RC 能力必须明确标注为预发布，不能宣传为稳定能力。
+- 用户已验收深度提炼质量，可在本次全量验证与远程发布通过后对外表述为稳定版 `v0.4.0`；发布前仍必须区分本地候选与 GitHub 已公开状态。
 - `partial` 是有意的安全状态；只有显式 `finalize` 通过门禁后才允许进入 `completed`。
 
 ### 风险与边界
@@ -212,9 +211,8 @@ package_tool.py render-html PACKAGE_DIR
 - 列表中的“最近”严格表示抖音当前页面展示顺序，而不是 CLI 可独立核验的点赞/收藏时间戳；平台改版可能需要更新 DOM 选择器。
 - 自动摘要可能误写数字或把引流视频误当作完整教程；`partial` 包必须由宿主依据转写和画面证据校订后才能进入下游知识库。
 - 抖音实时风控会使同一公开图文样本在不同时间返回挑战；实现不得绕过登录或挑战，真实成功收据只证明记录时刻的可用性。
-- 候选代码已推送至 `main`；本机仍保留未跟踪的 Agent 交接文件，接手 Agent 不得重置、覆盖、删除或提交这些用户/内部文件。
-- 上一条只指 `v0.3.0-rc.2`；当前 `v0.4.0-rc.1` 列表候选仅在本地 `feat/douyin-list-batch` 分支，尚未推送或发布。
-- RC 已可供公开安装测试，但还不能晋升稳定版：FINAL-006/007 在持久化工作流中仍无完整独立通过报告；Claude Code 仅完成项目级注册验证，真实模型触发被未登录状态阻断；用户跨设备/跨 Agent 验收尚未完成。
+- 本机仍保留未跟踪的 Agent 交接文件，接手 Agent 不得重置、覆盖、删除或提交这些用户/内部文件。
+- Python 3.9 可运行核心和浏览器功能，但当前 ASR 依赖链中的 `onnxruntime` 不提供 Python 3.9 wheel；安装 `asr` 或 `all` 时使用 Python 3.10+，推荐 3.12。
 
 ## 关键仓库历史
 
@@ -224,9 +222,10 @@ package_tool.py render-html PACKAGE_DIR
 - `882a2a9`、`9b61c48`：更新并固定 GitHub Actions 运行版本。
 - `v0.2.0`：上一版本标签，指向 `9b61c48`。
 - `v0.2.1`：上一发布标签，指向 `15e5af8`；包含配置优先级、下载上限、任务状态、缓存生命周期、专用浏览器登录档案和安全管理标记。
-- `v0.2.2`：当前稳定标签，指向 `3ce70c7`；包含视觉共享预算、合计上传限制、显式配置传递和结构化低置信度复核。
+- `v0.2.2`：历史稳定标签，指向 `3ce70c7`；包含视觉共享预算、合计上传限制、显式配置传递和结构化低置信度复核。
 - `v0.3.0-rc.1`：上一个预发布标签，指向 `310a7ad`；本地 212 项及远程 18/18 个任务通过。
 - `v0.3.0-rc.2`：最新预发布标签，指向 `749a938`；新增 HTML 阅读版，本地 Python 3.9 下 217 项及远程 18/18 个任务通过。
+- `v0.4.0`：本次稳定发布目标；在 RC 列表能力上新增用户认可的深度提炼标准和来源规模感知信息量门禁。
 
 ## 维护规则
 

@@ -156,6 +156,8 @@ def test_finalize_marks_completed_only_after_every_gate_passes(tmp_path):
     assert manifest["status"] == "completed"
     assert manifest["finalization"]["status"] == "passed"
     assert manifest["finalization"]["blockers"] == []
+    assert result["summary_quality"]["summary_chars"] >= 140
+    assert manifest["finalization"]["summary_quality"] == result["summary_quality"]
     assert validate(package)["ok"] is True
 
 
@@ -200,3 +202,69 @@ def test_mcu_exposes_finalize_command():
 
     assert args.package_dir == "/tmp/example"
     assert args.visual_evidence == "required"
+
+
+def test_finalize_blocks_heading_complete_but_information_thin_summary(tmp_path):
+    package = _make_package(tmp_path)
+    (package / "summary.md").write_text(
+        """# 内容提炼
+
+## 一分钟核心结论
+
+这是一个方案。
+
+## 解决的问题与适用场景
+
+适合需要的人。
+
+## 主题结构
+
+先介绍再总结。
+
+## 可执行步骤与关键参数
+
+按步骤操作。
+
+## 视觉证据与证据作用
+
+截图用于说明。
+
+## 来源与推断、缺失信息
+
+内容来自视频。
+
+## 复刻前仍需验证
+
+使用前再确认。
+""",
+        encoding="utf-8",
+    )
+
+    result = finalize_package(package)
+
+    assert result["ok"] is False
+    assert result["status"] == "partial"
+    assert "SUMMARY_LOW_INFORMATION_DENSITY" in {
+        item["code"] for item in result["blockers"]
+    }
+    assert result["summary_quality"]["summary_chars"] < (
+        result["summary_quality"]["required_summary_chars"]
+    )
+
+
+def test_finalize_requires_more_depth_for_long_source_material(tmp_path):
+    package = _make_package(tmp_path)
+    (package / "transcript.md").write_text(
+        "# 时间戳转写\n\n"
+        + "作者详细解释目标、机制、限制、失败原因、判断条件和操作步骤。\n" * 240,
+        encoding="utf-8",
+    )
+
+    result = finalize_package(package)
+
+    assert result["ok"] is False
+    assert "SUMMARY_LOW_INFORMATION_DENSITY" in {
+        item["code"] for item in result["blockers"]
+    }
+    assert result["summary_quality"]["source_chars"] >= 6000
+    assert result["summary_quality"]["required_summary_chars"] >= 900

@@ -562,7 +562,31 @@ def _collect_claim_evidence(
     return sources
 
 
-def _summary_gate(summary: str) -> Tuple[List[Dict[str, str]], List[str]]:
+def _information_char_count(text: str) -> int:
+    """Count reader-visible content while discounting Markdown scaffolding and URLs."""
+    value = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    value = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", value)
+    value = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", value)
+    value = re.sub(r"https?://\S+", "", value)
+    value = re.sub(r"^#{1,6}\s+.*$", "", value, flags=re.MULTILINE)
+    value = re.sub(r"[\s#>*|_=`~-]+", "", value)
+    return len(value)
+
+
+def _required_summary_chars(source_chars: int) -> int:
+    """Scale the minimum useful summary depth with the available source material."""
+    if source_chars >= 6000:
+        return 900
+    if source_chars >= 2000:
+        return 600
+    if source_chars >= 600:
+        return 320
+    return 140
+
+
+def _summary_gate(
+    summary: str, source_evidence: str = ""
+) -> Tuple[List[Dict[str, str]], List[str], Dict[str, int]]:
     blockers: List[Dict[str, str]] = []
     body = re.sub(r"^#.*$", "", summary, flags=re.MULTILINE)
     body = re.sub(r"<!--.*?-->", "", body, flags=re.DOTALL).strip()
@@ -591,7 +615,26 @@ def _summary_gate(summary: str) -> Tuple[List[Dict[str, str]], List[str]]:
             blockers.append(
                 {"code": f"STRUCTURE_{code.upper()}_EMPTY", "message": f"{matching[0][0]} 章节不能为空"}
             )
-    return blockers, present
+    summary_chars = _information_char_count(summary)
+    source_chars = _information_char_count(source_evidence)
+    required_chars = _required_summary_chars(source_chars)
+    if summary_chars < required_chars:
+        blockers.append(
+            {
+                "code": "SUMMARY_LOW_INFORMATION_DENSITY",
+                "message": (
+                    "summary.md 信息量不足："
+                    f"当前约 {summary_chars} 个有效字符，"
+                    f"按来源规模至少需要 {required_chars} 个"
+                ),
+            }
+        )
+    quality = {
+        "summary_chars": summary_chars,
+        "source_chars": source_chars,
+        "required_summary_chars": required_chars,
+    }
+    return blockers, present, quality
 
 
 def _required_visual_types(
@@ -699,7 +742,13 @@ def finalize_package(
             {"code": "HTML_RENDER_FAILED", "message": f"HTML 阅读版生成失败：{exc}"}
         )
 
-    blockers, present_sections = _summary_gate(summary)
+    quality_evidence = "\n".join(
+        item["text"]
+        for item in evidence_sources
+        if item["source_type"]
+        in {"source_content", "transcript", "image_analysis", "steps", "chapters"}
+    )
+    blockers, present_sections, summary_quality = _summary_gate(summary, quality_evidence)
     blockers[:0] = html_blockers
     blockers.extend(_image_analysis_gate(root, content))
     required_visual_types = _required_visual_types(
@@ -756,6 +805,7 @@ def finalize_package(
             "severe_claim_conflicts": claim_audit["severe_conflict_count"] == 0,
         },
         "summary_sections": present_sections,
+        "summary_quality": summary_quality,
         "required_visual_types": required_visual_types,
         "claim_audit": claim_audit,
     }
@@ -771,6 +821,7 @@ def finalize_package(
         "package_dir": str(root),
         "blockers": blockers,
         "gates": finalization["gates"],
+        "summary_quality": summary_quality,
         "claim_audit": claim_audit,
     }
 

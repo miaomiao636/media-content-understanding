@@ -24,15 +24,16 @@
 - 千问、MiMo 及普通 OpenAI 兼容视觉接口。
 - macOS、Windows、Linux 配置和安全密钥存储。
 - 标准 `media-analysis-package` 输出与验证，同时生成可编辑的 `summary.md` 和可直接浏览的 `summary.html`。
+- 提炼会优先抽取来源特有的机制、限制、判断标准和可执行模板，并用随来源规模增长的信息量门禁阻止“标题齐全但内容空泛”的完成包。
 
 ## 安装
 
-推荐使用 Python 3.9+、[uv](https://docs.astral.sh/uv/) 和 FFmpeg：
+核心与浏览器功能支持 Python 3.9+；如需本地 ASR 或安装全部可选依赖，推荐 Python 3.10+（建议 3.12）、[uv](https://docs.astral.sh/uv/) 和 FFmpeg：
 
 ```bash
 git clone https://github.com/miaomiao636/media-content-understanding.git
 cd media-content-understanding
-uv sync --extra all
+uv sync --python 3.12 --extra all
 uv run playwright install chromium
 uv run mcu doctor
 ```
@@ -77,7 +78,7 @@ uv run mcu analyze-list --platform douyin --list-type favorites --limit 20 --bac
 
 结果默认保存到用户文档目录下的“媒体内容提炼”文件夹，可以在配置或命令行中修改。
 
-每个理解包都会保留 `summary.md` 作为可编辑源文档，并生成 `summary.html` 阅读版。双击 HTML 即可在普通浏览器中查看排版、截图和本地短视频播放器，不依赖 Codex、VS Code 或其他 Agent 的 Markdown 预览。修改 Markdown 后运行 `uv run mcu finalize <package_dir>`，或单独运行 `uv run python scripts/package_tool.py render-html <package_dir>` 刷新 HTML。
+每个理解包都会明确交付 `summary.md` 和 `summary.html`。Markdown 是可编辑源文档；HTML 是可直接阅读的正式交付物，双击即可在普通浏览器中查看排版、截图和本地短视频播放器，不依赖 Codex、VS Code 或其他 Agent 的 Markdown 预览。修改 Markdown 后运行 `uv run mcu finalize <package_dir>`，或单独运行 `uv run python scripts/package_tool.py render-html <package_dir>` 刷新 HTML。
 
 运行参数按“显式命令行参数 → 用户 `config.json` → 内置默认值”的顺序解析。例如未传 `--asr-model` 时使用 `asr.local_model`，显式传入时则覆盖配置。
 

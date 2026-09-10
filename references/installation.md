@@ -2,7 +2,8 @@
 
 ## 基础要求
 
-- Python 3.9 或更高版本。
+- 核心和浏览器功能使用 Python 3.9 或更高版本。
+- 本地 ASR 使用 Python 3.10 或更高版本，推荐 Python 3.12。
 - Git。
 - FFmpeg 与 FFprobe。
 - 互联网访问。
@@ -14,7 +15,7 @@
 
 ```bash
 cd media-content-understanding
-uv sync --extra all
+uv sync --python 3.12 --extra all
 uv run playwright install chromium
 uv run mcu doctor
 ```
@@ -75,10 +76,10 @@ uv run playwright install chromium
 ## 可选本地 ASR
 
 ```bash
-uv sync --extra asr
+uv sync --python 3.12 --extra asr
 ```
 
-第一次使用会下载 Whisper 模型。默认模型为 `small`，可在配置中改为 `tiny`、`base`、`medium` 等。模型越大，质量通常越高，但占用更多内存和时间。
+当前 `faster-whisper` 依赖链中的 `onnxruntime` 不提供 Python 3.9 wheel，因此 ASR 或 `all` 安装应选择 Python 3.10+。第一次使用会下载 Whisper 模型。默认模型为 `small`，可在配置中改为 `tiny`、`base`、`medium` 等。模型越大，质量通常越高，但占用更多内存和时间。
 
 ## 发布前检查
 

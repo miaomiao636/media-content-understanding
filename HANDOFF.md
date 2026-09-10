@@ -2,18 +2,19 @@
 
 ## 交接时间与目标
 
-- 日期：2026-09-09
+- 日期：2026-09-10
 - 项目：`media-content-understanding`
 - 仓库：`https://github.com/miaomiao636/media-content-understanding`
-- 最新稳定版：`v0.2.2`
-- 最新预发布版：`v0.3.0-rc.2`
-- 当前目标：在 `feat/douyin-list-batch` 隔离分支完成未发布的 `v0.4.0-rc.1` 个人列表采集/批分析候选；稳定版仍等待用户确认。
+- 当前发布目标：稳定版 `v0.4.0`
+- 当前状态：用户已认可深度提炼质量；正在完成信息量门禁、文档、全量验证、GitHub 发布和从 GitHub 重新安装。
+
+2026-09-10 新增稳定质量规则：摘要必须提供来源特有的机制、条件、限制、判断标准和可执行信息，不能以时间轴复述或形式完整的泛泛句子代替。`mcu finalize` 会按来源规模检查最低有效信息量；`references/summary-quality.md` 规定人类/Agent 内容判断标准。最终必须明确交付 `summary.md` 和 `summary.html`。
 
 2026-09-09 新增工作区候选：`mcu collect-list` 可从用户已授权的抖音喜欢/收藏列表收集规范作品链接；`mcu analyze-list` 支持 dry-run、串行分析、原子批次 manifest、索引、预算和续跑。本功能通过随 Skill 分发的 Python CLI 跨 Agent 使用，但登录态只存在本机专用档案，不随 Git/Bundle 移植。Python 3.9 下 `252 passed`，喜欢/收藏真实后台 dry-run 均取得 20/20；用户已明确要求本轮不分析其列表内容，实际未调用模型。
 
 2026-09-01 新增变更：`0.3.0rc2` 中视频、图文和纯文字分析均会同时生成 `summary.md` 与 `summary.html`。HTML 支持包内图片和 MP4 短片播放，禁止包外/远程图片加载。本地 Python 3.9 下 217 项测试、静态检查、自测、编译、Skill 校验和构建均通过；GitHub Actions 18/18 个任务通过，`v0.3.0-rc.2` 已发布。
 
-Claude Code 与 CodeBuddy 已完成候选交付和本地复审。2026-09-01 Codex 主 Agent 的最终整合审核新增四组修复：媒体 Cookie 按 URL 隔离并阻断私网/危险重定向、事实声明按来源和最近软件对象对齐、视觉路由整体超时保留部分结果、Bundle 可校验是否落后于当前源码。最新本地门禁为 212 passed；首轮远程 CI 发现的 offline Python 与 Windows ZIP 路径问题已修复，第二轮 18/18 个 GitHub Actions 任务通过。`v0.3.0-rc.1` 已作为 Pre-release 发布，稳定版仍为 `v0.2.2`。
+Claude Code 与 CodeBuddy 已完成历史候选交付和本地复审。2026-09-01 的安全、事实审计、视觉超时和 Bundle 一致性修复已进入 `main`；`v0.3.0-rc.1` 与 `v0.3.0-rc.2` 均已作为历史 Pre-release 发布。
 
 历史整合修复证据见 `.agent-workflow/reports/FINAL-007-integration-repair-codex.md`；当前 `v0.3.0-rc.2` Skill ZIP SHA-256 为 `a15dc3afed26d4a488129a5a0d62d2562c04ac9508158ec43aa9732ea49da4fb`。
 
@@ -33,7 +34,7 @@ Claude Code 与 CodeBuddy 已完成候选交付和本地复审。2026-09-01 Code
 - 阶段：`implementation`
 - 检查点：`.agent-workflow/checkpoints/20260830T151453097862Z-paused.json`
 - 最新 Claude Code 交接检查点：`.agent-workflow/checkpoints/20260831T113325247086Z-paused.json`。
-- 当前动作：让用户在其他设备和非 Codex Agent 安装 Pre-release，完成真实模型触发和平台样本验收，再决定是否晋升稳定版。
+- 当前动作：完成 `v0.4.0` 全量验证、GitHub 稳定发布、共享 Skill 重装和版本核验。
 - 状态校验：暂停前 `workflow.py validate` 返回 `ok: true`；只有预期的任务写路径冲突警告。
 - 版本元数据：已更新至 `0.3.0rc2`（PEP 440）/ `v0.3.0-rc.2`（展示格式），通过 `test_release_metadata.py` 规范化映射验证。
 
@@ -128,7 +129,7 @@ Claude Code 与 CodeBuddy 已完成候选交付和本地复审。2026-09-01 Code
 - 不为每个视频自动生成一个 Skill。
 - 不扩展 B站非视频内容或第三个 Ego Browser CLI 适配器。
 - 不绕过验证码、登录、付费、私密、DRM、地域或其他访问控制。
-- 稳定版 `v0.3.0` 必须等待用户验收确认。
+- 用户已于 2026-09-10 明确认可深度提炼结果，并授权发布和重新安装稳定版 `v0.4.0`。
 
 ## 执行 Agent 的停止点
 

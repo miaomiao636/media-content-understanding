@@ -1,12 +1,12 @@
 # 项目进度
 
-> 最近更新：2026-09-09
+> 最近更新：2026-09-10
 
 ## 当前阶段
 
-`v0.4.0-rc.1` 的抖音个人列表候选已在隔离分支实现：完成 `collect-list`、`analyze-list`、后台 dry-run、虚拟列表累计、可续跑批次 manifest、Markdown/HTML 索引、单条/整批预算和跨 Agent CLI 契约。Python 3.9 下 `252 passed`，Ruff、self_test、compileall、Skill 校验和锁文件检查通过；喜欢/收藏的真实后台 dry-run 均取得 20/20。本候选未推送、未打标签、未发布；未分析用户列表内容。
+用户已确认新一轮深度提炼具有实际信息价值，稳定版 `v0.4.0` 进入发布收尾。除 `v0.4.0-rc.1` 已完成的抖音喜欢/收藏列表采集与批分析外，本轮新增来源规模感知的信息量门禁、独立提炼质量标准、强化的视觉摘要提示，以及 Markdown/HTML 双交付要求。最终测试数和远程发布状态以本次发布验证结果为准。
 
-最新稳定版仍为 `v0.2.2`。`v0.3.0-rc.2` 已作为 GitHub Pre-release 发布，供不同设备和 Agent 安装验收。
+此前真实后台 dry-run 对喜欢与收藏均取得 20/20，只采集规范链接，没有分析用户列表内容。个人列表能力继续要求用户授权的 Skill 专用浏览器档案，首次登录需可见窗口，后续才可后台运行。
 
 `v0.3.0-rc.2` 已完成 HTML 阅读版：视频、图文和纯文字分析都同时生成 `summary.md` 与 `summary.html`，包内图片可直接显示，MP4 短片使用浏览器播放控件。包外路径和远程图片会被阻止。本地 Python 3.9 下 217 项测试、Ruff、自测、compileall、Skill 校验、wheel/sdist/67 文件 Skill ZIP 构建与源码一致性校验全绿；GitHub Actions 18/18 个任务通过，预发布与四个资产已在线。
 
@@ -94,7 +94,7 @@ Claude Code 与 CodeBuddy 已交付候选实现和本地复审。2026-09-01 Code
 
 ## 当前能力边界
 
-- `v0.2.2` 公开稳定版只支持视频；`v0.3.0-rc.2` 虽已公开预发布，仍不能描述为稳定能力。
+- `v0.4.0` 已获用户内容质量验收，等待本次验证、推送与在线核验完成稳定发布。
 - 图文/长文本来源获取与非视频分析包已经完成 FINAL-005 独立实时复验。
 - `mcu analyze` 默认保持 `partial`；只有人工/宿主 Agent 校订后通过 `mcu finalize` 全部门禁才进入 `completed`。
 - 真实平台测试不放入 CI；平台下载可用性受页面、地区和风控影响。
@@ -115,9 +115,9 @@ Claude Code 与 CodeBuddy 已交付候选实现和本地复审。2026-09-01 Code
 
 ### 仍需处理
 
-1. 完成 FINAL-006：Claude Code 登录后补真实模型触发；远程九组 CI 已全部通过。
-2. 完成 FINAL-007 用户验收；远程 CI 和 GitHub Pre-release 已完成，稳定版仍必须等待真实非 Codex 触发及用户跨设备反馈，不得直接发布 `v0.3.0`。
-3. `vision.host_fallback` 的真实宿主接管仍未完成端到端实测。
+1. `vision.host_fallback` 的真实宿主接管仍未完成端到端实测。
+2. 平台页面与风控持续变化，喜欢/收藏列表选择器需要在平台改版后复验。
+3. 本地 ASR 依赖建议 Python 3.10+；核心与浏览器功能继续支持 Python 3.9+。
 
 ## 未确认事项
 
@@ -127,8 +127,6 @@ Claude Code 与 CodeBuddy 已交付候选实现和本地复审。2026-09-01 Code
 
 ## 最近更新
 
-日期：2026-08-31
+日期：2026-09-10
 
-修改内容：CodeBuddy 在当前最终代码上重跑本地全量门禁（204 passed、Ruff、self_test、compileall、uv lock、skill bundle 测试、git diff --check 全绿），重建 wheel/sdist/Skill ZIP 并更新 `dist/SHA256SUMS.txt`（`shasum -a 256 -c` 全 OK），完成 Skill ZIP 安全扫描（66 文件、无禁止文件/绝对路径/符号链接/密钥/Cookie/AGENTS.md 泄漏），并产出 FINAL-006/007 本地候选复审报告。未推送、未打标签、未发布。
-
-影响：FINAL-006/007 本地候选部分已收口；真实非 Codex 触发、远程九组 CI、真实外部矩阵和 GitHub Pre-release 仍外部阻断/需用户授权。未提交、未推送、未发布。
+修改内容：用户确认新深度提炼结果具有实际价值；`v0.4.0` 候选新增内容质量规范、来源规模感知的信息量门禁、强化摘要提示和 Markdown/HTML 双交付要求。最终测试数、提交、标签、Release 与安装结果在发布收尾后记录。
