@@ -484,6 +484,9 @@ def _collect_claim_evidence(
     add(_read_optional_text(root, source_path), "source_content", str(source_path), 100)
     if transcript_path:
         add(_read_optional_text(root, transcript_path), "transcript", str(transcript_path), 100)
+    screen_path = content.get("screen_text_file")
+    if screen_path:
+        add(_read_optional_text(root, screen_path), "screen_text", str(screen_path), 80)
 
     image_analysis_path = content.get("image_analysis_file")
     if isinstance(image_analysis_path, str) and image_analysis_path.strip():
@@ -746,10 +749,18 @@ def finalize_package(
         item["text"]
         for item in evidence_sources
         if item["source_type"]
-        in {"source_content", "transcript", "image_analysis", "steps", "chapters"}
+        in {"source_content", "transcript", "image_analysis", "screen_text", "steps", "chapters"}
     )
     blockers, present_sections, summary_quality = _summary_gate(summary, quality_evidence)
     blockers[:0] = html_blockers
+    missing_video_text = content.get("kind") == "video" and (
+        not transcript_text.strip() or "未取得可用转写" in transcript_text
+    )
+    if missing_video_text or content.get("screen_text_file"):
+        screen_text = _read_optional_text(root, content.get("screen_text_file") or "screen-text/screen-text.md")
+        if content.get("screen_text_review") != "completed" or not screen_text.strip():
+            blockers.append({"code": "VIDEO_TEXT_REVIEW_REQUIRED",
+                             "message": "视频没有可靠转写；必须完成全时段画面文字复核并保留画面文字文件。"})
     blockers.extend(_image_analysis_gate(root, content))
     required_visual_types = _required_visual_types(
         manifest, "\n".join((source_text, transcript_text)), visual_mode
@@ -799,6 +810,7 @@ def finalize_package(
             ),
             "visual_evidence": not any(
                 "VISUAL_EVIDENCE" in item["code"]
+                or item["code"] == "VIDEO_TEXT_REVIEW_REQUIRED"
                 or item["code"].startswith("IMAGE_ANALYSIS_")
                 for item in blockers
             ),

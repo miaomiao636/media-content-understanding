@@ -204,6 +204,14 @@ def test_mcu_exposes_finalize_command():
     assert args.visual_evidence == "required"
 
 
+def test_missing_video_text_cannot_complete_from_title_and_one_frame(tmp_path):
+    package = _make_package(tmp_path)
+    (package / "transcript.md").write_text("# 时间戳转写\n\n未取得可用转写。", encoding="utf-8")
+    result = finalize_package(package)
+    assert not result["ok"]
+    assert "VIDEO_TEXT_REVIEW_REQUIRED" in {b["code"] for b in result["blockers"]}
+
+
 def test_finalize_blocks_heading_complete_but_information_thin_summary(tmp_path):
     package = _make_package(tmp_path)
     (package / "summary.md").write_text(

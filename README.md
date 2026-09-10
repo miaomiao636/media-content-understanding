@@ -50,6 +50,8 @@ uv sync --extra browser
 
 ## 使用
 
+画面字幕主导、只有背景音乐的视频可使用 `mcu analyze "URL" --screen-text`。无有效转写时自动进入本地 OCR；保留时间戳文字、全时段采样帧和识别报告，宿主复核后才可完成。参见 [画面文字识别](references/screen-text.md)。跨 Agent 优先通过 `python3 <skill_dir>/scripts/run_mcu.py` 调用已安装环境。
+
 ```bash
 uv run mcu analyze "https://v.douyin.com/.../"
 uv run mcu analyze "https://www.douyin.com/note/7659275356428852849" --vision none

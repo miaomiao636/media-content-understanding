@@ -3,7 +3,7 @@ name: media-content-understanding
 description: Read and distill public Douyin or Bilibili links, including Douyin long text and image posts, into concise evidence-linked analysis packages. Also collect and batch-analyze recent works from an authorized user's Douyin likes or favorites through an isolated browser profile. Use captions or ASR for video, and provenance-separated author text, image OCR, and visual inference for non-video posts. Do not use for Obsidian ingestion, download-only requests, private/paid media, or ordinary video editing.
 license: Apache-2.0
 metadata:
-  version: "v0.4.0"
+  version: "v0.4.1"
   supported-platforms: "douyin,bilibili"
 ---
 
@@ -16,8 +16,8 @@ metadata:
 先确定 Skill 根目录为 `<skill_dir>`，然后运行：
 
 ```bash
-python3 <skill_dir>/scripts/mcu.py doctor
-python3 <skill_dir>/scripts/mcu.py analyze "<视频链接>" --focus "<用户关注点>"
+python3 <skill_dir>/scripts/run_mcu.py doctor
+python3 <skill_dir>/scripts/run_mcu.py analyze "<视频链接>" --focus "<用户关注点>"
 ```
 
 如果项目通过 `uv` 安装，也可运行：
@@ -43,7 +43,7 @@ uv run mcu analyze "<视频链接>"
 用户要求“最近 N 条点赞/收藏”时，不要使用宿主屏幕逐条点击；调用随 Skill 分发的确定性 CLI：
 
 ```bash
-python3 <skill_dir>/scripts/mcu.py analyze-list --platform douyin --list-type likes --limit 20 --background-only
+python3 <skill_dir>/scripts/run_mcu.py analyze-list --platform douyin --list-type likes --limit 20 --background-only
 ```
 
 - 如果用户只允许测试采集而不允许分析，必须加 `--dry-run`；它不创建批次、不下载媒体、不调用模型。
@@ -101,6 +101,8 @@ python3 <skill_dir>/scripts/mcu.py analyze-list --platform douyin --list-type li
 
 不得用画面字幕片段冒充完整逐字稿。字幕、ASR 和画面 OCR 需要在输出中标明来源。
 
+视频只有背景音乐、无有效旁白或画面文字承担主要信息时，读取 [references/screen-text.md](references/screen-text.md)。无转写会自动启动本地画面 OCR；已知字幕主导时用 `analyze --screen-text` 强制启动。文字和帧图保存在包内 `screen-text/`，不要把它写成 ASR 成功。逐时段复核后才能把 `content.screen_text_review` 设为 `completed` 并运行 `finalize`。无法覆盖全片时保持 `partial`。
+
 ### 4. 视觉触发
 
 以下情况必须检查画面：
@@ -149,7 +151,7 @@ CLI 会先生成稀疏故事板。Agent 必须复核故事板，只保留真正�
 CLI 可能生成自动准备稿。若 `manifest.json` 状态为 `partial`，Agent 必须完成视觉检查和摘要校订，然后运行完成门禁：
 
 ```bash
-python3 <skill_dir>/scripts/mcu.py finalize <package_dir>
+python3 <skill_dir>/scripts/run_mcu.py finalize <package_dir>
 ```
 
 `finalize` 会同时检查摘要是否仍为准备稿、必需结构是否完整、摘要有效信息量是否与来源规模相称、内容需要的截图或短片是否存在、图文包的 `image-analysis.md` 是否仍含未校订占位内容，以及数字范围、金额、百分比、时长、版本号和模型/软件名是否与来源一致。审计会同时读取来源正文、转写、`steps.md`/结构化 `steps`、章节和媒体描述，并保留来源类型与可信层级。即使摘要的错误值被媒体描述重复，也不能掩盖转写或步骤中的矛盾值。只有所有门禁通过才会原子地写入 `completed`；否则包保持 `partial`，阻断项写入 `manifest.finalization.blockers` 并返回到 CLI。不要手工改写完成状态，也不要只改摘要而保留未校订图片层。
@@ -166,7 +168,7 @@ python3 <skill_dir>/scripts/package_tool.py render-html <package_dir>
 
 ```bash
 python3 <skill_dir>/scripts/package_tool.py validate <package_dir>
-python3 <skill_dir>/scripts/mcu.py finalize <package_dir>
+python3 <skill_dir>/scripts/run_mcu.py finalize <package_dir>
 ```
 
 `validate` 负责基础文件契约，`finalize` 负责完成状态门禁和 HTML 重生成。任一失败时先修复包内容。最终向用户明确交付 Markdown 摘要和 HTML 阅读版的具体路径，并在存在时列出转写、图片分析、截图、短片和错误报告；不能只报告验证状态或遗漏 HTML。

@@ -4,6 +4,8 @@
 
 ## 当前阶段
 
+2026-09-10：`v0.4.1` 画面字幕修补。无转写自动触发本地 OCR，支持显式 `--screen-text`；macOS 使用 Vision、其他平台支持 Tesseract。保留有界全时段采样、时间戳文字和失败报告；未复核画面文字时阻断 completed。新增 run_mcu.py 确保使用 Skill 自有环境。258 项本地测试通过；真实截图与三秒测试片验证通过，原视频全片与 Tesseract 实测尚未完成。发布状态以 GitHub 标签为准。
+
 稳定版 `v0.4.0` 已发布并安装。除 `v0.4.0-rc.1` 已完成的抖音喜欢/收藏列表采集与批分析外，本轮新增来源规模感知的信息量门禁、独立提炼质量标准、强化的视觉摘要提示，以及 Markdown/HTML 双交付要求。
 
 发布提交为 `862770b`，标签和 GitHub Release 已公开，Skill ZIP、manifest、wheel 与 sdist 四个附件在线。源码本地 254 项测试通过；GitHub 因 `main` 与标签推送各执行一次矩阵，两次均为 18/18 任务通过。共享安装已从 GitHub `v0.4.0` 下载，以 Python 3.12 安装浏览器与 ASR 依赖，`mcu doctor` 返回 `ok: true`。

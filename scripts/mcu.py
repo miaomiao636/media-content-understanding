@@ -31,6 +31,7 @@ try:
     from .evidence_selector import build_evidence_plan
     from .package_tool import atomic_write_json, finalize_package, write_summary_html
     from .sanitization import sanitize_error_text
+    from .screen_text import extract as extract_screen_text
     from .source_adapter import (
         AcquiredSource,
         AcquisitionError,
@@ -55,6 +56,7 @@ except ImportError:
     from evidence_selector import build_evidence_plan
     from package_tool import atomic_write_json, finalize_package, write_summary_html
     from sanitization import sanitize_error_text
+    from screen_text import extract as extract_screen_text
     from source_adapter import (
         AcquiredSource,
         AcquisitionError,
@@ -1458,6 +1460,9 @@ def visual_summary(
             "errors": [],
         }
     transcript_text = transcript.markdown() if transcript else "没有可用转写，请主要依赖画面。"
+    screen_path = package_dir / "screen-text" / "screen-text.md"
+    if screen_path.is_file():
+        transcript_text += "\n\n以下为待复核画面 OCR，非语音：\n" + screen_path.read_text(encoding="utf-8")[:40000]
     prompt = (
         "请根据视频的时间戳转写和按顺序抽取的故事板，生成中文 Markdown 内容提炼。\n"
         "目标是让用户围绕关注点做判断或执行时，不必重新观看视频才能找回关键细节。"
@@ -2198,6 +2203,12 @@ def analyze_job(
     else:
         (package_dir / "transcript.md").write_text("# 时间戳转写\n\n未取得可用转写。\n", encoding="utf-8")
     media_rows = materialize_evidence(media_path, package_dir, evidence_plan, limitations, errors)
+    screen_report = None
+    if transcript is None or getattr(args, "screen_text", False):
+        try:
+            screen_report = extract_screen_text(media_path, package_dir / "screen-text", evidence_duration)
+        except (OSError, ValueError) as exc:
+            limitations.append("画面文字提取失败：" + sanitize_error_text(str(exc)))
     (package_dir / "summary.md").write_text(draft_summary(transcript, source, limitations), encoding="utf-8")
     vision_report = (
         visual_summary(
@@ -2224,6 +2235,14 @@ def analyze_job(
             )
     write_json(package_dir / "errors.json", errors)
     update_manifest(package_dir, source, transcript, media_rows, limitations, vision_report)
+    if transcript is None or getattr(args, "screen_text", False):
+        # Keep dense evidence in the package even when paid vision is unavailable.
+        manifest_path = package_dir / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["content"]["screen_text_file"] = "screen-text/screen-text.md"
+        manifest["content"]["screen_text_review"] = "required"
+        manifest["processing"]["screen_text"] = {k: v for k, v in (screen_report or {}).items() if k != "rows"}
+        atomic_write_json(manifest_path, manifest)
     write_summary_html(package_dir)
     validation = run_helper("package_tool.py", ["validate", str(package_dir)])
     valid = False
@@ -2534,6 +2553,7 @@ def build_parser() -> argparse.ArgumentParser:
     analyze_parser = sub.add_parser("analyze", help="按内容类型获取、分层分析并生成理解包")
     analyze_parser.add_argument("url")
     analyze_parser.add_argument("--focus", default="")
+    analyze_parser.add_argument("--screen-text", action="store_true", help="强制提取画面文字，适合背景音乐或字幕主导视频")
     analyze_parser.add_argument("--output-root")
     analyze_parser.add_argument("--asr", choices=["auto", "local", "none"])
     analyze_parser.add_argument("--asr-model")
