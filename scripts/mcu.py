@@ -29,6 +29,7 @@ try:
         DouyinListCollector,
     )
     from .evidence_selector import build_evidence_plan
+    from .package_naming import create_package_dir, rename_package
     from .package_tool import atomic_write_json, finalize_package, write_summary_html
     from .sanitization import sanitize_error_text
     from .screen_text import extract as extract_screen_text
@@ -54,6 +55,7 @@ except ImportError:
         DouyinListCollector,
     )
     from evidence_selector import build_evidence_plan
+    from package_naming import create_package_dir, rename_package
     from package_tool import atomic_write_json, finalize_package, write_summary_html
     from sanitization import sanitize_error_text
     from screen_text import extract as extract_screen_text
@@ -1678,10 +1680,7 @@ def analyze_nonvideo_job(
         raise RuntimeError("非视频来源不得同时声明音视频媒体路径")
 
     output_root = Path(config["paths"]["output_root"]).expanduser().resolve()
-    package_dir = output_root / f"{source.platform}_{source.source_id}_{slug(source.title)}"
-    if package_dir.exists():
-        suffix = datetime.now().strftime("%Y%m%d-%H%M%S")
-        package_dir = package_dir.with_name(package_dir.name + "_" + suffix)
+    package_dir = create_package_dir(output_root, getattr(args, "title", None) or source.title)
     initialize_package(package_dir, source, args.focus)
     write_nonvideo_source_content(package_dir, source)
     media_rows, copied_images = materialize_nonvideo_images(
@@ -2192,10 +2191,7 @@ def analyze_job(
     )
 
     output_root = Path(config["paths"]["output_root"]).expanduser().resolve()
-    package_dir = output_root / f"{source.platform}_{source.source_id}_{slug(source.title)}"
-    if package_dir.exists():
-        suffix = datetime.now().strftime("%Y%m%d-%H%M%S")
-        package_dir = package_dir.with_name(package_dir.name + "_" + suffix)
+    package_dir = create_package_dir(output_root, getattr(args, "title", None) or source.title)
     initialize_package(package_dir, source, args.focus)
     write_source_content(package_dir, source)
     if transcript:
@@ -2466,8 +2462,11 @@ def acquire_only(args: argparse.Namespace) -> int:
 
 
 def finalize_package_command(args: argparse.Namespace) -> int:
+    root = Path(args.package_dir).expanduser().absolute()
+    if getattr(args, "title", None):
+        root = rename_package(root, args.title)
     result = finalize_package(
-        Path(args.package_dir).expanduser().resolve(), visual_mode=args.visual_evidence
+        root, visual_mode=args.visual_evidence
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["ok"] else 3
@@ -2528,6 +2527,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     finalize_parser = sub.add_parser("finalize", help="审计理解包并在所有门禁通过后标记完成")
     finalize_parser.add_argument("package_dir")
+    finalize_parser.add_argument("--title", help="按复核后的精炼标题命名理解包，并同步批次链接")
     finalize_parser.add_argument(
         "--visual-evidence",
         choices=("auto", "required", "not-required"),
@@ -2555,6 +2555,7 @@ def build_parser() -> argparse.ArgumentParser:
     analyze_parser.add_argument("--focus", default="")
     analyze_parser.add_argument("--screen-text", action="store_true", help="强制提取画面文字，适合背景音乐或字幕主导视频")
     analyze_parser.add_argument("--output-root")
+    analyze_parser.add_argument("--title", help="内容短标题；省略时使用清理后的来源标题")
     analyze_parser.add_argument("--asr", choices=["auto", "local", "none"])
     analyze_parser.add_argument("--asr-model")
     analyze_parser.add_argument("--language")

@@ -101,6 +101,24 @@ def test_finalize_blocks_conflict_and_atomically_keeps_partial(tmp_path):
     assert manifest["finalization"]["claim_audit"]["severe_conflict_count"] == 1
 
 
+def test_cli_finalize_uses_reviewed_title_and_keeps_package_valid(tmp_path):
+    package = _make_package(tmp_path)
+    completed = subprocess.run(
+        [sys.executable, "-m", "scripts.mcu", "finalize", str(package),
+         "--title", "小团队自动化方案"],
+        capture_output=True, text=True, encoding="utf-8", check=False,
+    )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    result = json.loads(completed.stdout)
+    renamed = Path(result["package_dir"])
+    assert renamed.name == "小团队自动化方案"
+    assert not package.exists()
+    assert result["status"] == "completed"
+    assert validate(renamed)["ok"]
+    assert (renamed / "summary.html").is_file()
+    assert (renamed / "media/images/001.jpg").read_bytes() == b"image"
+
+
 def test_mcu_finalize_black_box_blocks_cross_source_conflict(tmp_path):
     package = _make_package(tmp_path, summary_range="300-30000")
     manifest_path = package / "manifest.json"

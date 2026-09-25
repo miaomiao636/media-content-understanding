@@ -7,6 +7,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict
+from urllib.parse import quote
 
 try:
     from .douyin_list_collector import CollectionResult
@@ -56,13 +57,16 @@ def write_batch_indexes(batch_dir: Path, manifest: Dict[str, Any]) -> None:
         source_id = _markdown_cell(item.get("source_id"))
         status = _markdown_cell(item.get("status"))
         package_dir = str(item.get("package_dir") or "")
-        package_link = f"[{source_id}]({package_dir}/summary.html)" if package_dir else source_id
+        label = Path(package_dir).name if package_dir else source_id
+        escaped_label = _markdown_cell(label).replace("[", "\\[").replace("]", "\\]")
+        href = quote(f"{package_dir}/summary.html", safe="/") if package_dir else ""
+        package_link = f"[{escaped_label}]({href})" if package_dir else source_id
         error = _markdown_cell(item.get("error"))
         rows.append(f"| {position} | {source_type} | {package_link} | {status} | {error} |")
 
-        safe_id = html.escape(str(item.get("source_id") or ""))
+        safe_id = html.escape(label)
         if package_dir:
-            safe_href = html.escape(f"{package_dir}/summary.html", quote=True)
+            safe_href = html.escape(href, quote=True)
             html_id = f'<a href="{safe_href}">{safe_id}</a>'
         else:
             html_id = safe_id

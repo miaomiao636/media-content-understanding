@@ -17,6 +17,12 @@ media-analysis-package/
     └── clips/
 ```
 
+## 目录命名
+
+理解包目录使用内容短标题，不以平台和数字 ID 开头。获取时默认清理来源标题，也支持 `analyze --title`；宿主复核内容后用 `mcu finalize <package_dir> --title "精炼标题"` 确定最终目录名，重名加“（2）”等序号。来源身份仍由 `source.platform`、`source.source_id` 和原始 `source.title` 记录，不从目录名解析。
+
+改名保持包内相对路径；批次包同时更新 `batch-manifest.json` 的 `items[].package_dir` 与两种索引。批次运行时拒绝改名。调用方必须使用命令返回的新 `package_dir`；未传 `--title` 的旧包不会迁移。路径命名锁只在操作期间存在；异常退出残留 `.mcu-package-naming.lock` 时，先确认同目录没有其他命名任务，再清理该空锁目录重试。
+
 ## manifest.json 必填字段
 
 - `schema_version`: 当前为 `1.0`。

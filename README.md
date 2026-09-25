@@ -82,6 +82,8 @@ uv run mcu analyze-list --platform douyin --list-type favorites --limit 20 --bac
 
 每个理解包都会明确交付 `summary.md` 和 `summary.html`。Markdown 是可编辑源文档；HTML 是可直接阅读的正式交付物，双击即可在普通浏览器中查看排版、截图和本地短视频播放器，不依赖 Codex、VS Code 或其他 Agent 的 Markdown 预览。修改 Markdown 后运行 `uv run mcu finalize <package_dir>`，或单独运行 `uv run python scripts/package_tool.py render-html <package_dir>` 刷新 HTML。
 
+新理解包默认以清理后的来源标题建目录，不再添加平台和数字 ID 前缀；Agent 复核内容后运行 `uv run mcu finalize <package_dir> --title "内容精炼标题"`，例如“Codex 长任务记忆机制”。同名包加“（2）”等后缀，不覆盖旧内容。命令返回最终路径，并更新批次索引；批次仍在运行时禁止改名。不带 `--title` 不会改动历史目录。直接调用 `analyze` 只负责初始标题清理，不额外调用模型生成语义标题。
+
 运行参数按“显式命令行参数 → 用户 `config.json` → 内置默认值”的顺序解析。例如未传 `--asr-model` 时使用 `asr.local_model`，显式传入时则覆盖配置。
 
 如需保留抖音登录状态，在用户配置中明确设置独立的 `acquisition.browser_profile_dir`。它不会读取日常 Chrome。可用 `uv run mcu browser-profile status` 查看，用 `uv run mcu browser-profile reset --yes` 清除。

@@ -112,6 +112,7 @@ def test_nonvideo_analyze_routes_kind_without_transcript_or_temporal_video_field
     )
 
     package = Path(payload["package_dir"])
+    assert package.name == source.title
     manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
     assert exit_code == 0
     assert payload["ok"] is True
@@ -148,6 +149,19 @@ def test_nonvideo_analyze_routes_kind_without_transcript_or_temporal_video_field
         assert [item["image_index"] for item in manifest["media"]] == [1, 2]
         assert all(item["type"] == "image" for item in manifest["media"])
         assert all("timestamp" not in item and "time_range" not in item for item in manifest["media"])
+
+
+def test_analyze_accepts_content_title_without_overwriting_source_title(monkeypatch, tmp_path, capsys):
+    source = _source(tmp_path, "long_text")
+    exit_code, payload, _config = _run_analyze(
+        monkeypatch, tmp_path, capsys, source, "--title", "旅行照片整理方法"
+    )
+    package = Path(payload["package_dir"])
+    assert exit_code == 0
+    assert package.name == "旅行照片整理方法"
+    manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["source"]["title"] == source.title
+    assert manifest["source"]["source_id"] == source.source_id
 
 
 def test_nonvideo_visual_analysis_uses_shared_budget_and_keeps_provenance_layers(

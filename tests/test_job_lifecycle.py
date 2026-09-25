@@ -79,6 +79,7 @@ def test_analyze_removes_successful_job_after_package_validation(monkeypatch, tm
     assert list(Path(config["paths"]["temp_root"]).glob("job-*")) == []
     package = Path(payload["package_dir"])
     assert package.is_dir()
+    assert package.name == "测试视频"
     manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["content"]["summary_html_file"] == "summary.html"
     assert (package / "summary.html").is_file()
